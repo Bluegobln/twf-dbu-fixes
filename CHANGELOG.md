@@ -1,6 +1,11 @@
 # TWF DBU Fixes — Complete Change Log
 
-**Current module version:** 0.1.78  
+**Current module version:** 0.1.79  
+
+## 0.1.79 — Direct GitHub manifest installation
+
+- Switches the Foundry manifest to the stable raw GitHub `module.json` URL and its download to GitHub's immutable `v0.1.79` source archive.
+- Removes the GitHub Release-asset dependency: Foundry can now install this module directly from the repository's public manifest URL without a separately uploaded release package.
 
 ## 0.1.78 — GitHub distribution metadata
 

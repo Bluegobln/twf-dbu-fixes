@@ -10,7 +10,7 @@ This project was built with AI assistance, guided by human rules research, desig
 
 - **Foundry VTT:** v13 (verified through v13.351)
 - **Required system:** `DBU-MRR-OLD` exactly version `1.0.3`
-- **Module version:** `0.1.78`
+- **Module version:** `0.1.79`
 
 The module is deliberately version-pinned to the system it was built and tested against. It should not be assumed compatible with forks or future DBU system releases without testing.
 
@@ -19,7 +19,7 @@ The module is deliberately version-pinned to the system it was built and tested 
 Install from Foundry VTT using this **Manifest URL**:
 
 ```
-https://github.com/Bluegobln/twf-dbu-fixes/releases/latest/download/module.json
+https://raw.githubusercontent.com/Bluegobln/twf-dbu-fixes/main/module.json
 ```
 
 For a manual installation instead:
