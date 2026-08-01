@@ -1,0 +1,12 @@
+# Operating-system clutter
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Packaged release artifacts are published as GitHub Releases, not source files.
+*.zip
+
+# Local editor and dependency folders
+.vscode/
+.idea/
+node_modules/

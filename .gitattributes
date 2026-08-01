@@ -1,0 +1,8 @@
+# Keep repository text stable across Windows and GitHub.
+* text=auto eol=lf
+
+# Foundry content is text, not binary assets.
+*.json text
+*.md text
+*.mjs text
+*.css text
