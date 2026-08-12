@@ -10,7 +10,7 @@ This project was built with AI assistance, guided by human rules research, desig
 
 - **Foundry VTT:** v13 (verified through v13.351)
 - **Required system:** `DBU-MRR-OLD` exactly version `1.0.3`
-- **Module version:** `0.1.79`
+- **Module version:** `0.1.85`
 
 The module is deliberately version-pinned to the system it was built and tested against. It should not be assumed compatible with forks or future DBU system releases without testing.
 
@@ -84,6 +84,7 @@ For a manual installation instead:
 
 - Makes native Downtime activities and their finalized Period History choices apply persistent, editable benefits.
 - Applies Downtime Attribute rewards before the system's derived calculations, so Scholarship/Personality rewards correctly affect Gifted Student and related values.
+- Adds the optional Cooking Skill and Cooking & Hunger inventory workflow, including ingredients, recipes, Food Group/Quality effects, meal stacking and eating, race interactions, Leftover Planner, Snack Basic Items, and the Snack Maneuver.
 - Adds a Bio-tab Bases section with editable/use modes, types, sizes, Dev Points, hardness, qualities, and rule-aware display.
 - Tracks automated Life and Ki modifiers separately from manual baselines to avoid reload-time pool shifts.
 - Prevents stale Skill Improvement Technique Point awards when a Progression row changes to a different option.

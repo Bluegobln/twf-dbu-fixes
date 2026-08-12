@@ -19,6 +19,36 @@ const SIGNATURE_PROFILE_KP_RULES = Object.freeze({
   "Sphere": { baseKP: 2, noMinimum: true }, "Beam": { baseKP: 10 }, "Blast": { baseKP: 5 }, "Cutting": { baseKP: 6 }, "Explosion": { baseKP: 8, signatureReduction: 3 }, "Kiai": { baseKP: 5 }, "Rapid Fire": { baseKP: 5 },
   "Spell": { baseKP: 2, noMinimum: true }, "Elemental (Dark)": { baseKP: 6 }, "Elemental (Earth)": { baseKP: 5 }, "Elemental (Fire)": { baseKP: 8 }, "Elemental (Ice)": { baseKP: 8 }, "Elemental (Light)": { baseKP: 6 }, "Elemental (Lightning)": { baseKP: 8 }, "Elemental (Water)": { baseKP: 8 }, "Elemental (Wind)": { baseKP: 5 }, "Mega Flare": { baseKP: 10 }
 });
+// The old ruleset's profile metadata. The base system contains a mixture of
+// newer profile text and damage categories, so keep the old values in the
+// overlay used by Signature Techniques and attack references.
+const LEGACY_PROFILE_RULES = Object.freeze({
+  Simple: { damageCat: "Standard", effect: "None." },
+  Blitz: { damageCat: "Standard", effect: "Gain Charging Assault for free. If you exceed Normal Speed through it, the Wound Roll is a Critical Result. Signature Technique: -3(T) KP." },
+  Combination: { damageCat: "Standard", effect: "After a hit, make 3 additional Strike comparisons; first success +4(T) Wound, each later success +2(T)." },
+  Crushing: { damageCat: "Lethal", effect: "Reduce the Force bonus to the Wound Roll by 1/2." },
+  Launching: { damageCat: "Standard", effect: "Gain Knockback for free and reduce target Life Points by 1/2 of Squares moved. Signature Technique: -2(T) KP." },
+  Powered: { damageCat: "Standard", effect: "Double the Force Wound bonus and gain one free Energy Charge." },
+  Soaring: { damageCat: "Direct", effect: "Gain Ki Extension (Line) for free; +1(T) Wound per 3 Squares of distance, maximum +6(T)." },
+  Sweeping: { damageCat: "Standard", effect: "Minor Sphere AoE centered on you; Allies are not targeted; double Diminishing Defense from this attack." },
+  Sphere: { damageCat: "Standard", effect: "None." },
+  Beam: { damageCat: "Direct", effect: "Gain one free Energy Charge." },
+  Blast: { damageCat: "Standard", effect: "Standard Cone AoE; if only one Opponent is hit, +1d4(T) Wound." },
+  Cutting: { damageCat: "Lethal", effect: "Use 3/4 Awareness and 1/2 (rounded up) Haste for Strike." },
+  Explosion: { damageCat: "Standard", effect: "Sphere AoE centered on a non-Long-Range Square; +1(T) Strike. Signature Technique: -3(T) KP." },
+  Kiai: { damageCat: "Standard", effect: "Strike and Wound Critical Target -1; gain Knockback for free." },
+  "Rapid Fire": { damageCat: "Standard", effect: "After a hit, make 3 additional Strike comparisons; first success +4(T) Wound, each later success +2(T)." },
+  Spell: { damageCat: "Standard", effect: "None." },
+  "Elemental (Dark)": { damageCat: "Standard", effect: "Increase Ki Wager by 1 for every 4 KP spent and lose Life Points equal to that increase." },
+  "Elemental (Earth)": { damageCat: "Standard", effect: "A hit also inflicts Collision Damage as Hardness 2 Terrain; Ki Wager maximum is 1/4 Max Capacity." },
+  "Elemental (Fire)": { damageCat: "Direct", effect: "If a Health Threshold is crossed, apply 2 Broken until the start of your next turn." },
+  "Elemental (Ice)": { damageCat: "Direct", effect: "If a Health Threshold is crossed, apply Slowed until the start of your next turn." },
+  "Elemental (Light)": { damageCat: "Standard", effect: "At 1/3 Max Capacity Ki Wager, Damage Category becomes Direct; above 2/3, it becomes Lethal." },
+  "Elemental (Lightning)": { damageCat: "Direct", effect: "If a Health Threshold is crossed, apply Impediment until the start of your next turn." },
+  "Elemental (Water)": { damageCat: "Direct", effect: "If a Health Threshold is crossed, knock the target Prone." },
+  "Elemental (Wind)": { damageCat: "Standard", effect: "Gain Knockback for free and double resulting Collision Damage." },
+  "Mega Flare": { damageCat: "Standard", effect: "Double Energy Charges gained through the Energy Charge Maneuver." }
+});
 // Authoritative Signature Technique Advantage / Disadvantage TP costs from
 // the DBU rules. Values are individual-rank costs, not cumulative totals.
 // Entries absent here deliberately remain available from the base system.
@@ -45,7 +75,114 @@ const SUPERNATURAL_POWERS_ID = "f4c712e6b1200dcb";
 const UNIFICATION_TYPE = "unification";
 const ATTRIBUTE_KEYS = ["ag", "fo", "te", "sc", "in", "ma", "pe"];
 const ATTRIBUTE_LABELS = { ag: "Agility", fo: "Force", te: "Tenacity", sc: "Scholarship", in: "Insight", ma: "Magic", pe: "Personality" };
-const RACIAL_LIFE_MODIFIERS = { saiyan:3, earthling:4, namekian:5, android:4, bioAndroid:3, majin:3, arcosian:3, shinjin:4, cerealian:3, neoTuffle:4, nekoMajin:4, shadowDragon:7, undead:1, customSpecies:3 };
+const RACIAL_LIFE_MODIFIERS = { saiyan:3, earthling:4, namekian:5, android:4, bioAndroid:3, majin:3, arcosian:3, shinjin:4, cerealian:3, neoTuffle:4, nekoMajin:4, shadowDragon:7, undead:1, saibamen:1, animals:1, robots:3, oni:2, customSpecies:3 };
+
+// The old DBU rules include four races intended primarily for Minions.  The
+// base system only shipped Undead, so keep the remaining race data in this
+// module and merge it into the same CONFIG catalog used by normal races.  This
+// makes the existing Race and Add Racial Trait controls work without changing
+// the DBU system files or actor schema.
+const MINION_RACE_LABELS = Object.freeze({ saibamen: "Saibamen", animals: "Animals", robots: "Robots", oni: "Oni" });
+const MINION_RACE_DATA = Object.freeze({
+  saibamen: {
+    attributes: { ag: 1, fo: 1, te: 0, sc: 0, in: 1, ma: 0, pe: 0 }, save: "impulsive", size: "Small", minion: true,
+    traits: [
+      { id: "twf_minion_saibamen_seedling_biology", name: "Seedling Biology", category: "body", traitCategory: "primary", description: "Though Saibamen are grown from the soil, their biology is surprisingly dangerous.", effects: [
+        { level: 1, activationType: "passive", keyword: "Passive", text: "Gain the Saibaman Bomb and Acid Spit Signature Techniques. The ARC may increase your Life Modifier up to 3 depending on the Soil Quality used to grow you." },
+        { level: 2, activationType: "passive", keyword: "Passive", text: "Increase your Defense Value by 1(T)." }
+      ] },
+      { id: "twf_minion_saibamen_savagery", name: "Savagery", category: "mind", traitCategory: "primary", description: "Saibamen are aggressive creatures driven by instinct.", effects: [
+        { level: 1, activationType: "triggered", keyword: "Triggered/Start of Combat Round", text: "Make a Basic Attack Maneuver against the closest Opponent as an Out-of-Sequence Maneuver." },
+        { level: 2, activationType: "triggered", keyword: "Triggered/1 Round", text: "When you Defeat an Opponent or knock an Opponent through a Health Threshold, increase your Racial Life Modifier by 1 for the remainder of the Combat Encounter. This increase is not retroactive." }
+      ] },
+      { id: "twf_minion_saibamen_surprise_tactics", name: "Surprise Tactics", category: "mind", traitCategory: "secondary", description: "Saibamen are adept at hiding until the moment they strike.", effects: [
+        { level: 1, activationType: "passive", keyword: "Passive", text: "Gain 1 Skill Rank in Acrobatics and Stealth." },
+        { level: 2, activationType: "triggered", keyword: "Triggered/1 Round", text: "When attacking an Opponent, make a Stealth Skill Clash against their Perception or Clairvoyance. If you win, increase your Strike Roll by 1(T) and your Wound Roll by an amount equal to your Racial Life Modifier." }
+      ] },
+      { id: "twf_minion_saibamen_desperate_grip", name: "Desperate Grip", category: "body", traitCategory: "secondary", description: "A Saibaman will cling to its prey long after a sensible creature would let go.", effects: [
+        { level: 1, activationType: "passive", keyword: "Passive", text: "While below your Injured Health Threshold, increase your Grapple Checks by 2(T)." },
+        { level: 2, activationType: "passive", keyword: "Passive", text: "Gain the Claws Bestial Trait." }
+      ] }
+    ]
+  },
+  animals: {
+    attributes: { ag: 0, fo: 1, te: 0, sc: 0, in: 1, ma: 0, pe: 0 }, save: "impulsive", size: "Any", minion: true, choiceAttributes: ["ag", "te"],
+    traits: [
+      { id: "twf_minion_animals_beast_of_a_kind", name: "Beast of a Kind", category: "mind", traitCategory: "primary", description: "Every animal has its own strengths. Choose one of the following kinds.", effects: [
+        { level: 1, activationType: "option", keyword: "Option", text: "At Character Creation, choose one of the following effects:", options: [
+          { name: "Savage", activationType: "passive", keyword: "Passive", text: "Your Scholarship Score is 0, increase your Force Score by 1, increase the Wound Roll of your Basic Attack Maneuvers by 2(T), and you are always in the Feral State." },
+          { name: "Pack Animal", activationType: "passive", keyword: "Passive", text: "Gain the Flexible Flanker Talent. If two or more Allies are within Melee Range of your Opponent, increase your Wound Rolls by 1(T)." },
+          { name: "Adaptive", activationType: "passive", keyword: "Passive", text: "Gain an additional Skill Improvement at Character Creation. Increase the Technique Points gained from each Skill Improvement by 5." },
+          { name: "Clever", activationType: "passive", keyword: "Passive", text: "Gain an additional Skill Improvement at Character Creation and increase the Skill Ranks of two chosen Skills by 1 each." },
+          { name: "Mystical", activationType: "passive", keyword: "Passive", text: "Gain an additional Skill Improvement at Character Creation. Reduce the Ki Point Cost of all Unique Abilities by 2(T)." }
+        ] },
+        { level: 2, activationType: "passive", keyword: "Passive", text: "You may use your Force Modifier instead of your Magic Modifier for Magic Attack Wound Rolls, ignore the Magic Score requirement for Magic Attacks unless your Scholarship Score is 0, and use your Force Score instead of your Magic Score to determine your maximum Energy Charges for Magic Attacks." }
+      ] },
+      { id: "twf_minion_animals_fight_or_flight", name: "Fight or Flight", category: "mind", traitCategory: "primary", description: "Animals become faster and more desperate as they are wounded.", effects: [
+        { level: 1, activationType: "passive", keyword: "Passive", text: "For each Health Threshold below your current one, increase your Speed by 1(T)." },
+        { level: 2, activationType: "triggered", keyword: "Triggered/Threshold", text: "When you succeed on the Steadfast Check caused by crossing a Health Threshold, gain the Superior State until the end of your next turn. If you fail, gain the Shaken Combat Condition against the Opponent that crossed the threshold." }
+      ] }
+    ]
+  },
+  robots: {
+    attributes: { ag: 0, fo: 1, te: 1, sc: 0, in: 1, ma: 0, pe: 0 }, save: "corporeal", size: "Tiny–Enormous", minion: true,
+    traits: [
+      { id: "twf_minion_robots_lifeless_weapon", name: "Lifeless Weapon", category: "body", traitCategory: "primary", description: "Robots are built to function as weapons rather than living creatures.", effects: [
+        { level: 1, activationType: "passive", keyword: "Passive", text: "You do not suffer Health Threshold penalties, you are Unnatural, and you automatically succeed on Cognitive Clashes initiated by an Opponent." },
+        { level: 2, activationType: "option", keyword: "Option", text: "Gain the Specialized Features Racial Trait, but you may only choose the Surging Power or Weapon Ports option.", options: [
+          { name: "Surging Power", activationType: "passive", keyword: "Passive", text: "Gain the Surging Power option of Specialized Features." },
+          { name: "Weapon Ports", activationType: "passive", keyword: "Passive", text: "Gain the Weapon Ports option of Specialized Features." }
+        ] },
+        { level: 3, activationType: "triggered", keyword: "Triggered/1 Encounter", text: "When making an Attacking Maneuver, you may reduce your Life Points to 0 to gain a Ki Wager equal to half the Life Points lost." }
+      ] },
+      { id: "twf_minion_robots_purpose", name: "Purpose", category: "mind", traitCategory: "primary", description: "Every robot is built for a purpose. Choose a Functional Purpose and gain Lock On.", effects: [
+        { level: 1, activationType: "option", keyword: "Option", text: "Gain the Functional Purpose and Lock On Racial Traits, then choose your purpose.", options: [
+          { name: "Destroyer", activationType: "triggered", keyword: "Triggered/Start of Turn", text: "After selecting an Opponent through Lock On, make a Basic Attack Maneuver against them as an Out-of-Sequence Maneuver." },
+          { name: "Protector", activationType: "triggered", keyword: "Triggered/Defeated", text: "If an Ally is in the Combat Encounter, gain the Undying State until the end of your next turn." },
+          { name: "Companion", activationType: "passive", keyword: "Passive", text: "While an Ally is within your Melee Range, increase that Ally’s Strike Rolls by 1(T). This effect does not stack." },
+          { name: "Researcher", activationType: "passive", keyword: "Passive", text: "While Scholarship is your highest Attribute Score, increase your Soak Value and Initiative by 1(T)." },
+          { name: "Leader", activationType: "passive", keyword: "Passive", text: "The Leader effect of Functional Purpose applies to all Minions you control, including yourself. This effect does not stack." }
+        ] }
+      ] }
+    ]
+  },
+  oni: {
+    attributes: { ag: 1, fo: 0, te: 1, sc: 0, in: 0, ma: 0, pe: 0 }, save: "corporeal", size: "Small–Enormous", minion: true, choiceAttributes: ["fo", "ma"],
+    traits: [
+      { id: "twf_minion_oni_afterlife_officials", name: "Afterlife Officials", category: "body", traitCategory: "primary", description: "Oni serve in many positions throughout the afterlife. Choose one of the following roles.", effects: [
+        { level: 1, activationType: "option", keyword: "Option", text: "Choose one of the following effects:", options: [
+          { name: "Employed for Strength", activationType: "passive", keyword: "Passive", text: "Increase your Might by 1/4 of the higher of your Agility or Tenacity Modifier." },
+          { name: "Employed for Speed", activationType: "passive", keyword: "Passive", text: "Increase your Speed and Impulsive Saving Throw by 1/4 of the higher of your Force or Magic Score." },
+          { name: "Employed for Skill", activationType: "passive", keyword: "Passive", text: "Increase the Technique Points gained from Skill Improvements by 5." },
+          { name: "Employed for Size", activationType: "passive", keyword: "Passive", text: "Your Size Category becomes Gigantic." },
+          { name: "Employed for Smarts", activationType: "passive", keyword: "Passive", text: "While Scholarship is your highest Attribute Score, increase your Combat Rolls by 1(bT)." }
+        ] },
+        { level: 2, activationType: "choice", keyword: "Choice", text: "Gain the triggered effect associated with your chosen employment option.", options: [
+          { name: "Employed for Strength", activationType: "triggered", keyword: "Triggered/1 Round", text: "Target an Opponent and increase your Wound Roll against them by half your Might." },
+          { name: "Employed for Speed", activationType: "triggered", keyword: "Triggered/1 Round", text: "After using the Movement Maneuver, increase your Wound Rolls by 2(T) until the end of your next turn." },
+          { name: "Employed for Skill", activationType: "triggered", keyword: "Triggered", text: "When using the Signature Technique Maneuver, remove up to two Advantages or Disadvantages from the technique to increase its Wound Roll by 2(T) each, following the listed restrictions." },
+          { name: "Employed for Size", activationType: "passive", keyword: "Passive", text: "For your Size Category’s Defense penalty, treat your Size as Large." },
+          { name: "Employed for Smarts", activationType: "triggered", keyword: "Triggered/1 Round", text: "When using Analysis, you may target an Ally; that Ally gains half your Combat Roll increase against the Opponent for the duration." }
+        ] }
+      ] },
+      { id: "twf_minion_oni_life_among_the_dead", name: "Life Among the Dead", category: "body", traitCategory: "primary", description: "Oni are accustomed to the strange conditions of the afterlife.", effects: [
+        { level: 1, activationType: "passive", keyword: "Passive", text: "Ignore the third effect of the Undying State and increase the Dice Score of your Steadfast Checks by 1." },
+        { level: 2, activationType: "triggered", keyword: "Triggered/Defeat", text: "When you make the Steadfast Check caused by being Defeated, reduce its Dice Score by 3. If you succeed, gain the Undying State until the end of your next turn." }
+      ] },
+      { id: "twf_minion_oni_educated_ogre", name: "Educated Ogre", category: "mind", traitCategory: "secondary", description: "Some Oni develop surprising skill and discipline.", effects: [
+        { level: 1, activationType: "option", keyword: "Option", text: "At Character Creation, select three Skills and gain 1 Skill Rank in each.", options: [{ name: "Three Skills", activationType: "passive", keyword: "Passive", text: "Select three Skills and gain 1 Skill Rank in each." }] },
+        { level: 2, activationType: "passive", keyword: "Passive", text: "While in a State, increase the Dice Score of your Skill Checks by 1." },
+        { level: 3, activationType: "triggered", keyword: "Triggered/1 Round", text: "When you win a Skill Clash, use the Power Up Maneuver as an Out-of-Sequence Maneuver." },
+        { level: 4, activationType: "triggered", keyword: "Triggered/State, 1 Encounter", text: "Regain Life Points and Ki Points equal to 1/4 of their respective maximums." }
+      ] },
+      { id: "twf_minion_oni_bureaucratic_beatdown", name: "Bureaucratic Beatdown", category: "mind", traitCategory: "secondary", description: "Oni can be relentless enforcers when their duties demand it.", effects: [
+        { level: 1, activationType: "passive", keyword: "Passive", text: "While above your Injured Health Threshold, increase your Strike Rolls by 1(T) and Wound Rolls by 2(T)." },
+        { level: 2, activationType: "triggered", keyword: "Triggered/1 Round", text: "When you hit an Opponent while below your Injured Health Threshold, make an Intimidate, Medicine, Clairvoyance, or Intuition Skill Clash. If you win, apply one stack of Broken until the end of your turn." },
+        { level: 3, activationType: "triggered", keyword: "Triggered/1 Encounter", text: "When you attack an Opponent while in the Undying State, apply 2 Energy Charges (ignoring the normal maximum), then leave the Undying State and reduce your Life Points to 1." }
+      ] }
+    ]
+  }
+});
 const SUPERNATURAL_POWERS = {
   sinister: { name: "Sinister Dragon", short: "Passive: Wound Natural Result +1; Wound Rolls against you have Natural Result -1.", choice: "Triggered/Power, 1/Round: Increase your Wound Rolls by 1(T) until end of turn." },
   hazy: { name: "Hazy Dragon", short: "2/Encounter: Create your selected Battle Weather and Weather Effect.", choice: "Passive: In your chosen Battle Weather, Wound Rolls +1(T)." },
@@ -63,6 +200,30 @@ const RACIAL_BESTIAL_SOURCES = {
   "cs0000000000001d": { name: "Monstrous", limit: 1, optionLevel: "3", optionValue: "Bestial Trait", repeatable: true },
   "136ffa01ae1c06a2": { name: "Wonders of Technology — Zombie", limit: 3, optionLevel: "1", optionValue: "Zombie" }
 };
+
+function addMinionRaceCatalog() {
+  const dbu = CONFIG.DBU ?? (CONFIG.DBU = {});
+  dbu.racialFactors ??= {};
+  dbu.racialAttributeBonuses ??= {};
+  dbu.racialSkillRanks ??= {};
+  dbu.racialTraitsCatalog ??= {};
+  dbu.racesWithFixedAttributes ??= [];
+  // Minion races do not have subraces, but retain the normal transformation
+  // factor list so the existing sheet can still use its standard subspecies
+  // controls for them.
+  const factorFallback = foundry.utils.deepClone(dbu.racialFactors.undead ?? [{ id: "none", name: "None" }]);
+  for (const [race, data] of Object.entries(MINION_RACE_DATA)) {
+    dbu.racialFactors[race] ??= foundry.utils.deepClone(factorFallback);
+    dbu.racialAttributeBonuses[race] ??= foundry.utils.deepClone(data.attributes);
+    dbu.racialSkillRanks[race] ??= 0;
+    const existing = dbu.racialTraitsCatalog[race] ?? [];
+    const ids = new Set(existing.map(trait => trait.id));
+    for (const trait of data.traits) if (!ids.has(trait.id)) existing.push({ ...foundry.utils.deepClone(trait), race });
+    dbu.racialTraitsCatalog[race] = existing;
+    if (data.attributes && !data.choiceAttributes?.length && !dbu.racesWithFixedAttributes.includes(race)) dbu.racesWithFixedAttributes.push(race);
+  }
+  dbu.minionRaces = { ...(dbu.minionRaces ?? {}), ...foundry.utils.deepClone(MINION_RACE_DATA) };
+}
 
 const CYBERNETIC_TRAITS = [
   { id: "cloaking-system", name: "Cloaking System", attributes: ["ag"], description: "You have the ability to make yourself invisible to the naked eye.", effects: [["Passive", "Increase the Dice Score of your Stealth Skill Checks by 1."], ["Passive", "You gain the Camouflage Bestial Trait."]] },
@@ -85,12 +246,69 @@ const CYBERNETIC_CATALOG_ENTRY = {
   traitGroups: [{ name: "Scientific Upgrade", effects: [{ level: 1, activationType: "passive", keyword: "Passive", usageLimit: null, maxUses: null, text: "Select and gain 3 Cybernetic Traits of your choice. For every stack of Cybernetic Enhancement gained after the first, select and gain an additional 2 Cybernetic Traits. Increase this Transformation's Attribute Modifier Bonuses by 1 for each listed Attribute among your selected Cybernetic Traits." }] }]
 };
 const SHAPESHIFT_CATALOG_ENTRY = {
-  id: "twf_shapeshift", name: "Shapeshift", category: "manifested_power", racialRequirement: "Any", tierRequirement: "1+", stressTest: 0,
+  id: "twf_shapeshift", name: "Shapeshift", category: "temporary_state", racialRequirement: "Any", tierRequirement: "1+", stressTest: 0,
   attrBonuses: { ag: DASH, fo: DASH, te: DASH, sc: DASH, in: DASH, ma: DASH, pe: DASH }, aspects: [],
   traitGroups: [{ name: "Shapeshift Configuration", effects: [{ level: 1, activationType: "passive", keyword: "Reference", usageLimit: null, maxUses: null, text: "Use Traits to configure Shapeshift's passive disguise, exchanged racial traits, size change, vehicle, or weapon reference." }] }]
 };
 
 const n = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+
+const APPAREL_GRADES = Object.freeze({
+  low: { id: "low", name: "Low", multiplier: 1, craftDC: "Qualified", craftTN: 14 },
+  standard: { id: "standard", name: "Standard", multiplier: 2, craftDC: "Expert", craftTN: 18 },
+  high: { id: "high", name: "High", multiplier: 3, craftDC: "Master", craftTN: 22 }
+});
+const APPAREL_GRADE_ORDER = Object.freeze(["low", "standard", "high"]);
+const CRAFTSMANSHIP_DC = Object.freeze({
+  0: { name: "Novice", tn: 6 }, 1: { name: "Apprentice", tn: 10 }, 2: { name: "Qualified", tn: 14 },
+  3: { name: "Expert", tn: 18 }, 4: { name: "Master", tn: 22 }, 5: { name: "Grandmaster", tn: 26 }
+});
+const CRAFT_DC_ORDER = Object.freeze(["Novice", "Apprentice", "Qualified", "Expert", "Master", "Grandmaster"]);
+function craftsmanshipGrade(item) {
+  const override = item?.getFlag?.(MODULE_ID, "craftsmanshipGradeOverride") ?? item?.flags?.[MODULE_ID]?.craftsmanshipGradeOverride;
+  if (override !== undefined && override !== null && Number.isFinite(Number(override))) return Math.max(0, Math.min(5, Math.round(Number(override))));
+  return Math.max(1, Math.min(5, n(item?.system?.craftsmanshipGrade) || 1));
+}
+function apparelGradeMax(item) {
+  const craftsmanship = craftsmanshipGrade(item);
+  return craftsmanship >= 4 ? "high" : craftsmanship >= 3 ? "standard" : "low";
+}
+function apparelGradeKey(item) {
+  const stored = item?.getFlag?.(MODULE_ID, "apparelGrade") ?? item?.flags?.[MODULE_ID]?.apparelGrade;
+  const selected = APPAREL_GRADE_ORDER.includes(String(stored)) ? String(stored) : "low";
+  const maximum = APPAREL_GRADE_ORDER.indexOf(apparelGradeMax(item));
+  return APPAREL_GRADE_ORDER[Math.min(APPAREL_GRADE_ORDER.indexOf(selected), maximum)];
+}
+function apparelGradeInfo(item) { return APPAREL_GRADES[apparelGradeKey(item)] ?? APPAREL_GRADES.low; }
+function apparelGradeRank(item) { return APPAREL_GRADE_ORDER.indexOf(apparelGradeKey(item)) + 1; }
+function nativeApparelBonus(item, baseTier) {
+  const craftsmanship = CONFIG.DBU?.craftsmanshipGrades?.[item?.system?.craftsmanshipGrade || 1] || {};
+  const multiplier = n(CONFIG.DBU?.apparelGrades?.[craftsmanship.apparelGrade || "low"]?.multiplier || 1);
+  return multiplier * (n(baseTier) || 1);
+}
+function apparelCraftsmanshipDC(item) {
+  const craftsmanship = craftsmanshipGrade(item);
+  const base = CRAFTSMANSHIP_DC[craftsmanship] ?? CRAFTSMANSHIP_DC[1];
+  if (item?.system?.apparelCategory !== "standard_clothing") return base;
+  const reduced = Math.max(1, craftsmanship - 1);
+  return CRAFTSMANSHIP_DC[reduced] ?? base;
+}
+function apparelGradeCraftDC(item) {
+  const grade = apparelGradeInfo(item), baseIndex = CRAFT_DC_ORDER.indexOf(grade.craftDC);
+  const index = item?.system?.apparelCategory === "standard_clothing" ? Math.max(0, baseIndex - 1) : baseIndex;
+  const name = CRAFT_DC_ORDER[index] ?? grade.craftDC;
+  const tn = Object.values(CRAFTSMANSHIP_DC).find(entry => entry.name === name)?.tn ?? (name === "Novice" ? 6 : grade.craftTN);
+  return { name, tn };
+}
+function apparelDefenseContribution(actor) {
+  const system = actor?.system ?? {}, topId = system.wornApparelSlots?.topLayer;
+  const item = topId ? actor.items?.get(topId) : null;
+  if (!item || item.system?.equipmentType !== "apparel") return 0;
+  const bonus = n(actor._calcApparelBonus(item));
+  if (item.system.apparelCategory === "armor") return bonus;
+  if (item.system.apparelCategory === "combat_clothing") return Math.ceil(bonus / 2);
+  return 0;
+}
 function techniqueTPForRanks(name, ranks, group) {
   const catalogKey = group === "advantages" ? "techniqueAdvantagesData" : "techniqueDisadvantagesData";
   const costs = OFFICIAL_TECHNIQUE_TP[group]?.[name] ?? CONFIG.DBU?.[catalogKey]?.[name]?.tpPerRank;
@@ -120,6 +338,66 @@ const isCharacter = actor => game.system?.id === SYSTEM_ID && actor?.type === "c
 const hasMF = tech => tech?.foundation === "Magic" && (tech.advantages ?? []).some(adv => adv?.name === "Magical Flavor");
 const hasMaximumCharge = tech => String(tech?.type ?? "").toLowerCase() === "ultimate" && (tech?.advantages ?? []).some(adv => String(adv?.name ?? "").trim().toLowerCase() === "maximum charge");
 const nativeProfile = tech => String(tech?.profile ?? "").replace(new RegExp(`^${MF_PREFIX}`), "");
+function profileKPValue(profile, profileCosts = CONFIG.DBU?.profileKpCosts) {
+  const native = nativeProfile({ profile });
+  return n(SIGNATURE_PROFILE_KP_RULES[native]?.baseKP ?? profileCosts?.[native] ?? CONFIG.DBU?.profileData?.[native]?.kpCost);
+}
+function hasFavoredTechniqueSelection(system) { return hasPassiveText(system, /select one of your signature techniques\. this becomes your favored technique/i); }
+function hasFavoredTechniquePool(system) { return hasPassiveText(system, /gain a pool of\s*4\s*\(bT\).*favored technique/i); }
+function hasUniqueTechniqueProfile(system) { return hasPassiveText(system, /select a different profile of the same foundation.*favored technique/i); }
+function selectedFavoredTechniqueId(actor) {
+  const selection = talentSelection(actor, "favoredTechnique", "");
+  return selection && typeof selection === "object" ? String(selection.techniqueId ?? selection.id ?? "") : String(selection ?? "");
+}
+function favoredTechniqueDetails(actor, tech) {
+  const isOwnedTechnique = !(tech?.isGained) && (actor.system?.signatureTechniques ?? []).some(entry => String(entry?.id) === String(tech?.id));
+  const selected = isOwnedTechnique && selectedFavoredTechniqueId(actor) === String(tech?.id);
+  const active = selected && hasFavoredTechniqueSelection(actor.system);
+  const pool = active && hasFavoredTechniquePool(actor.system) ? 4 * Math.max(1, n(actor.system?.baseTier) || n(actor.system?.tier)) : 0;
+  return { active, chargeBonus: active ? 1 : 0, tpPool: pool };
+}
+function favoredTechniqueTPApplied(actor, tech) {
+  const favored = favoredTechniqueDetails(actor, tech);
+  // Favored TP is applied first, before Free TP and before the native 8-TP
+  // floor. It is explicitly exempt from every ordinary TP limitation.
+  return Math.min(favored.tpPool, Math.max(0, signatureTPUncapped(tech)));
+}
+function uniqueTechniqueProfileOptions(tech) {
+  // Mirror the normal Signature Profile control exactly. profileData contains
+  // internal/legacy entries that the native selector intentionally excludes.
+  const standard = [...(CONFIG.DBU?.techniqueFoundations?.[tech?.foundation] ?? [])];
+  if (hasMF(tech)) standard.push(...ENERGY_PROFILES.map(profile => `${MF_PREFIX}${profile}`));
+  return [...new Set(standard)];
+}
+function selectedUniqueTechniqueProfile(actor) {
+  const selection = talentSelection(actor, "uniqueTechniqueProfile", {});
+  if (selection && typeof selection === "object") return { techniqueId: String(selection.techniqueId ?? selection.id ?? ""), profile: String(selection.profile ?? "") };
+  return { techniqueId: "", profile: "" };
+}
+function uniqueTechniqueDetails(actor, tech, profileCosts = CONFIG.DBU?.profileKpCosts) {
+  const favored = favoredTechniqueDetails(actor, tech);
+  const selected = selectedUniqueTechniqueProfile(actor);
+  if (!favored.active || !hasUniqueTechniqueProfile(actor.system) || selected.techniqueId !== String(tech?.id)) return null;
+  const options = uniqueTechniqueProfileOptions(tech), profile = selected.profile;
+  const currentProfile = String(tech?._twfOriginalProfile ?? tech?.profile ?? "");
+  if (!profile || profile === currentProfile || !options.includes(profile)) return null;
+  const native = nativeProfile({ profile });
+  const ultimate = String(tech?.type ?? "").toLowerCase() === "ultimate";
+  const profileKP = profileKPValue(profile, profileCosts);
+  return {
+    profile, nativeProfile: native, profileData: CONFIG.DBU?.profileData?.[native] ?? {}, profileKP,
+    kpIncrease: ultimate ? 0 : Math.ceil(profileKP / 2), ultimate, chargeDieUpgrade: ultimate ? 1 : 0
+  };
+}
+function talentEnergyChargeBonus(actor, tech) {
+  const favored = favoredTechniqueDetails(actor, tech), unique = uniqueTechniqueDetails(actor, tech);
+  const profileCharge = ["Beam", "Powered"].includes(unique?.nativeProfile) ? 1 : 0;
+  return favored.chargeBonus + profileCharge;
+}
+function techniqueWithTalentCharges(actor, tech) {
+  const bonus = talentEnergyChargeBonus(actor, tech);
+  return bonus ? { ...tech, baseEnergyCharges: n(tech?.baseEnergyCharges) + bonus, _twfStoredBaseEnergyCharges: n(tech?.baseEnergyCharges), _twfTalentChargeBonus: bonus } : { ...tech, _twfStoredBaseEnergyCharges: n(tech?.baseEnergyCharges) };
+}
 function diceCategoryExpression(count, category) {
   const multiplier = Math.max(0, n(count));
   if (!multiplier) return "";
@@ -135,20 +413,25 @@ function energyChargeExtraDice(charges, tier, categorySteps = 0) {
   const expression = diceCategoryExpression(Math.max(0, n(charges)) * Math.max(1, n(tier)), DICE_CATEGORY_STEPS[index]);
   return expression ? `+${expression}` : "";
 }
-function applyMaximumChargeWoundResult(result, tech, tier) {
+function applyTechniqueChargeDiceResult(result, actor, tech, tier) {
   const charges = n(tech?.baseEnergyCharges) + n(tech?.extraEnergyCharges);
-  if (!result?.formula || !charges || !hasMaximumCharge(tech)) return result;
-  const regular = energyChargeExtraDice(charges, tier, 0), upgraded = energyChargeExtraDice(charges, tier, 1);
-  return { ...result, formula: String(result.formula).replace(regular, upgraded) };
+  const unique = uniqueTechniqueDetails(actor, tech);
+  const categorySteps = (hasMaximumCharge(tech) ? 1 : 0) + n(unique?.chargeDieUpgrade);
+  if (!result?.formula || !charges || !categorySteps) return result;
+  const regular = energyChargeExtraDice(charges, tier, 0), upgraded = energyChargeExtraDice(charges, tier, categorySteps);
+  return { ...result, formula: regular && String(result.formula).includes(regular) ? String(result.formula).replace(regular, upgraded) : `${result.formula}${upgraded}` };
 }
 function signatureTPBeforeFree(tech) {
+  // The ordinary value used for KP and native TP rules keeps the 8 TP floor.
+  return Math.max(8, signatureTPUncapped(tech));
+}
+function signatureTPUncapped(tech) {
   let total = 8 + (tech?.type === "ultimate" ? 4 : 0);
   for (const advantage of tech?.advantages ?? []) total += correctedTechniqueTP(advantage, "advantages");
   for (const disadvantage of tech?.disadvantages ?? []) total += correctedTechniqueTP(disadvantage, "disadvantages");
-  // Free TP reduces what is paid from the TP pool, never the Technique's
-  // actual value for its KP calculation. A Signature's non-free TP value has
-  // the normal 8 TP minimum.
-  return Math.max(8, total);
+  // This uncapped value is used only where Favored TP is allowed to ignore
+  // ordinary TP limitations; Free TP still reduces the displayed paid value.
+  return total;
 }
 function signatureExplicitKPIncrease(tech) {
   return (tech?.disadvantages ?? []).reduce((total, disadvantage) => {
@@ -162,7 +445,8 @@ function signatureKPBreakdown(tech, profileCosts, energyControlReduction = 0) {
   const profile = nativeProfile(tech), rule = SIGNATURE_PROFILE_KP_RULES[profile] ?? {};
   const profileBaseKP = rule.baseKP ?? n(profileCosts?.[profile]);
   const actualTP = signatureTPBeforeFree(tech);
-  const kpCost = profileBaseKP + Math.floor(actualTP / 5);
+  // Old DBU rules explicitly round one-fifth of Signature TP up.
+  const kpCost = profileBaseKP + Math.ceil(actualTP / 5);
   const profileReduction = n(rule.signatureReduction);
   // A Disadvantage's listed negative TP changes actualTP above. It is not an
   // additional KP reduction unless its own rules explicitly say so.
@@ -190,11 +474,36 @@ function addMagicalFlavor() {
   const advantages = CONFIG.DBU?.techniqueAdvantagesData;
   if (advantages && !advantages["Magical Flavor"]) advantages["Magical Flavor"] = { tpPerRank: OFFICIAL_TECHNIQUE_TP.advantages["Magical Flavor"][0], maxRanks: 1, hasNotes: false, requirement: "Magic Foundation, Spell Profile", effect: "Select an Energy Profile. This technique gains that profile's effects and uses its base Ki Point Cost and minimum Ki Cost." };
 }
+function applyLegacyProfileRules() {
+  const profileData = CONFIG.DBU?.profileData;
+  if (!profileData) return;
+  for (const [profile, rule] of Object.entries(LEGACY_PROFILE_RULES)) {
+    if (!profileData[profile]) continue;
+    profileData[profile] = { ...profileData[profile], damageCat: rule.damageCat, effect: rule.effect, kpCost: SIGNATURE_PROFILE_KP_RULES[profile]?.baseKP ?? profileData[profile].kpCost };
+  }
+}
 
 function addCyberneticEnhancement() {
   const catalog = CONFIG.DBU?.transformationsCatalog;
   if (catalog && !catalog[CYBERNETIC_CATALOG_ENTRY.id]) catalog[CYBERNETIC_CATALOG_ENTRY.id] = foundry.utils.deepClone(CYBERNETIC_CATALOG_ENTRY);
   if (catalog && !catalog[SHAPESHIFT_CATALOG_ENTRY.id]) catalog[SHAPESHIFT_CATALOG_ENTRY.id] = foundry.utils.deepClone(SHAPESHIFT_CATALOG_ENTRY);
+  const types = CONFIG.DBU?.transformationTypes ?? [];
+  if (!types.some(type => type.id === "temporary_state")) types.push({ id: "temporary_state", name: "Temporary State", category: "temporary_state" });
+  const categories = CONFIG.DBU?.transformationCategories ?? [];
+  if (!categories.some(category => category.id === "temporary_state")) categories.push({ id: "temporary_state", name: "Temporary States", typeId: "temporary_state" });
+}
+async function migrateTemporaryStateTypes() {
+  for (const actor of game.actors ?? []) {
+    const transformations = foundry.utils.deepClone(actor.system.transformations ?? []);
+    let changed = false;
+    for (const transformation of transformations) {
+      if (transformation.catalogKey === SHAPESHIFT_CATALOG_ENTRY.id && transformation.transformationType !== "temporary_state") {
+        transformation.transformationType = "temporary_state";
+        changed = true;
+      }
+    }
+    if (changed) await actor.update({ "system.transformations": transformations });
+  }
 }
 
 function addAuraFixes() {
@@ -418,6 +727,13 @@ function correctedAuraTP(entry, group) {
 
 function talentSelection(actor, key, fallback = "") { return actor.getFlag(MODULE_ID, "talentSelections")?.[key] ?? fallback; }
 function hasPassiveText(system, pattern) { return activePassiveRuleText(system).some(text => pattern.test(String(text))); }
+function uniqueAbilityType(actor, id) {
+  const unique = (actor.system?.uniqueAbilities ?? []).find(entry => String(entry?.id) === String(id));
+  return String(CONFIG.DBU?.uniqueAbilitiesCatalog?.[unique?.abilityKey]?.abilityType ?? "").trim().toLowerCase();
+}
+function isEnergyControlTarget(actor, type, id) {
+  return type === "tech" || (type === "unique" && uniqueAbilityType(actor, id) === "technical");
+}
 function energyControlReduction(actor, type, id) {
   // Energy Control applies to its one selected ability. Technique Master is
   // a separate benefit which applies that same -2(T) reduction to every
@@ -428,8 +744,13 @@ function energyControlReduction(actor, type, id) {
   const energyControlActive = hasPassiveText(actor.system, /reduce the ki point cost for your (?:choice|selection) by\s*2\(t\)/i);
   const masterActive = hasPassiveText(actor.system, /apply the ki point cost reduction.*all.*(?:signature techniques|technical unique abilities)/i);
   const selected = talentSelection(actor, "energyControl", {});
-  const selectedReduction = energyControlActive && selected?.type === type && String(selected?.id) === String(id) ? 2 * tier : 0;
-  const techniqueMasterReduction = masterActive && ["tech", "unique"].includes(type) ? 2 * tier : 0;
+  // Both talents are deliberately restricted to Signature Techniques and
+  // Technical Unique Abilities. A prior saved selection of a Magical Unique
+  // Ability is harmless: it remains in the actor flag for auditability but
+  // cannot grant a KP reduction.
+  const validTarget = isEnergyControlTarget(actor, type, id);
+  const selectedReduction = energyControlActive && validTarget && selected?.type === type && String(selected?.id) === String(id) ? 2 * tier : 0;
+  const techniqueMasterReduction = masterActive && validTarget ? 2 * tier : 0;
   return { total: selectedReduction + techniqueMasterReduction, selected: selectedReduction, techniqueMaster: techniqueMasterReduction };
 }
 function energyControlApplies(actor, type, id) {
@@ -580,8 +901,12 @@ function attachTalentControls(root, app) {
     let html = "";
     if (id === "archetype_focus") html = `<div class="twf-dbu-talent-choice"><label>Foundation <select data-twf-talent-choice="archetypeFocus">${options([["Physical","Physical"],["Energy","Energy"],["Magic","Magic"]], selections.archetypeFocus ?? "Physical")}</select></label></div>`;
     if (id === "genius_designer") { const craftChoices = [["", "Select a Craft Specialization"], ...Object.values(activeCraftSpecialties(actor)).map(value => { const label = value.type === "Custom" ? String(value.custom || "Custom") : value.type; return [label, `Craft (${label})`]; })]; html = `<div class="twf-dbu-talent-choice"><label>Craft specialization <select data-twf-talent-choice="geniusDesigner">${options(craftChoices, selections.geniusDesigner ?? "")}</select></label></div>`; }
+    if (id === "favored_technique") {
+      const choices = [["", "Select a Signature Technique"], ...(actor.system.signatureTechniques ?? []).map(technique => [String(technique.id), technique.name || `Signature Technique ${technique.id}`])];
+      html = `<div class="twf-dbu-talent-choice"><label>Favored Technique <select data-twf-talent-choice="favoredTechnique">${options(choices, selectedFavoredTechniqueId(actor))}</select></label><small>Its Energy Charge and dedicated Technique Point pool are shown on the selected Technique.</small></div>`;
+    }
     if (id === "energy_control") {
-      const choices = [["", "Select a Signature Technique or Technical Unique Ability"], ...(actor.system.signatureTechniques ?? []).map(t => [`tech:${t.id}`, `Signature: ${t.name}`]), ...(actor.system.uniqueAbilities ?? []).map(u => [`unique:${u.id}`, `Unique: ${CONFIG.DBU?.uniqueAbilitiesCatalog?.[u.abilityKey]?.name ?? u.abilityKey}`])];
+      const choices = [["", "Select a Signature Technique or Technical Unique Ability"], ...(actor.system.signatureTechniques ?? []).map(t => [`tech:${t.id}`, `Signature: ${t.name}`]), ...(actor.system.uniqueAbilities ?? []).filter(u => uniqueAbilityType(actor, u.id) === "technical").map(u => [`unique:${u.id}`, `Technical Unique: ${CONFIG.DBU?.uniqueAbilitiesCatalog?.[u.abilityKey]?.name ?? u.abilityKey}`])];
       const selected = selections.energyControl?.type && selections.energyControl?.id !== undefined ? `${selections.energyControl.type}:${selections.energyControl.id}` : "";
       html = `<div class="twf-dbu-talent-choice"><label>Ki-cost reduction target <select data-twf-talent-choice="energyControl">${options(choices, selected)}</select></label></div>`;
     }
@@ -606,7 +931,7 @@ function attachTalentControls(root, app) {
     const target = event.currentTarget; const data = foundry.utils.deepClone(actor.getFlag(MODULE_ID, "talentSelections") ?? {});
     if (target.dataset.twfTalentChoice === "energyControl") { const [type, id] = target.value.split(":"); data.energyControl = type ? { type, id } : {}; }
     else data[target.dataset.twfTalentChoice] = target.value;
-    await actor.setFlag(MODULE_ID, "talentSelections", data);
+    await actor.update({ [`flags.${MODULE_ID}.talentSelections`]: data });
   }));
 }
 
@@ -621,6 +946,10 @@ function racialBestialGrants(system) {
     if (source.optionLevel && chosen[source.optionLevel] !== source.optionValue) continue;
     grants.push({ ...source, traitId, key: traitId, limit: source.limit * (source.repeatable ? instances : 1) });
   }
+  // Animals replace their normal Secondary Racial Traits with three Bestial
+  // Traits. Keep this as a separate source so the existing Bestial picker and
+  // source-aware duplicate rules apply without adding a fake racial trait.
+  if (String(system.race ?? "") === "animals") grants.push({ key: "minion-animals", name: "Animals — Bestial Traits", limit: 3 });
   return grants;
 }
 
@@ -640,10 +969,40 @@ function shapeshiftBestialGrants(system) {
   }
   return grants;
 }
-function bestialGrants(system) { return [...racialBestialGrants(system), ...shapeshiftBestialGrants(system)]; }
+const DARK_EVOLUTION_EXCLUDED_MONSTER_TRAITS = new Set(["Monstrous Ascension", "Vile Technique", "Beast of Wrath", "Mastery: Controlled Monster", "Mutating Beast"]);
+function monsterTraitsCatalog() { return (CONFIG.DBU?.transformationsCatalog?.monster_form?.traitGroups ?? []).filter(group => group?.name && !DARK_EVOLUTION_EXCLUDED_MONSTER_TRAITS.has(group.name)); }
+function darkEvolutionSelections(system, index) {
+  const options = system.transformationOptionSelections?.[index] ?? system.transformationOptionSelections?.[String(index)] ?? {};
+  const selected = Array.isArray(options.darkEvolutionMonsterTraits) ? options.darkEvolutionMonsterTraits : system.transformationMeta?.mutationState?.darkEvolutionMonsterTraits;
+  const valid = new Set(monsterTraitsCatalog().map(group => group.name));
+  return [...new Set((Array.isArray(selected) ? selected : []).filter(name => valid.has(name)))].slice(0, 2);
+}
+function darkEvolutionBestialGrants(system) {
+  const grants = [];
+  for (const [index, transformation] of (system.transformations ?? []).entries()) {
+    if (transformation?.catalogKey !== "mutation") continue;
+    const options = system.transformationOptionSelections?.[index] ?? system.transformationOptionSelections?.[String(index)] ?? {};
+    if (options.mutationTrait !== "dark_evolution" || !darkEvolutionSelections(system, index).includes("Bestial Monster")) continue;
+    grants.push({ key:`dark-evolution:${index}`, name:`${transformation.name || "Mutation"} — Dark Evolution / Bestial Monster`, limit:1, mutationIndex:index });
+  }
+  return grants;
+}
+function activeDarkEvolutionMonsterTraits(system) {
+  return (system.transformations ?? []).flatMap((transformation, index) => {
+    const options = system.transformationOptionSelections?.[index] ?? system.transformationOptionSelections?.[String(index)] ?? {};
+    return transformation?.catalogKey === "mutation" && transformation.active && options.mutationTrait === "dark_evolution" ? darkEvolutionSelections(system, index) : [];
+  });
+}
+function bestialGrants(system) { return [...racialBestialGrants(system), ...shapeshiftBestialGrants(system), ...darkEvolutionBestialGrants(system)]; }
 function isActiveShapeshiftBestialSource(system, source) {
   const match = String(source ?? "").match(/^shapeshift:(\d+):\d+$/);
-  return !match || !!system.transformations?.[Number(match[1])]?.active;
+  if (match) return !!system.transformations?.[Number(match[1])]?.active;
+  const darkEvolution = String(source ?? "").match(/^dark-evolution:(\d+)$/);
+  if (!darkEvolution) return true;
+  const index = Number(darkEvolution[1]), mutation = system.transformations?.[index];
+  const options = system.transformationOptionSelections?.[index] ?? system.transformationOptionSelections?.[String(index)] ?? {};
+  if (mutation?.catalogKey !== "mutation" || options.mutationTrait !== "dark_evolution") return false;
+  return !!mutation?.active;
 }
 function manifestedStacks(transformation) { return Math.max(1, n(transformation?.stackCount) || n(String(transformation?.gradeOrStacks ?? "").match(/\d+/)?.[0]) || 1); }
 function transformationEffectEnabled(system, index, group, level) { const key = `twf_transformation_${index}_${String(group).replace(/[^a-z0-9]/gi, "_")}_${level}`; return system.effectTracking?.enabledPassives?.[key] !== false; }
@@ -722,7 +1081,8 @@ function applyTraitDisplayState(root, actor) {
   const shapeshiftDisabled = activeShapeshiftExchangedTraitIds(actor.system);
   for (const card of root.querySelectorAll(".traits-container .trait-card")) {
     const traitId = card.dataset.traitId; const source = card.dataset.twfBestialSource ?? "";
-    const inactiveShapeshiftBestial = source.startsWith("shapeshift:") && !isActiveShapeshiftBestialSource(actor.system, source);
+    const transformationBestial = /^(?:shapeshift|dark-evolution):/.test(source);
+    const inactiveShapeshiftBestial = transformationBestial && !isActiveShapeshiftBestialSource(actor.system, source);
     const passiveDisabled = racialTraitPassivesDisabled(actor.system, traitId);
     const disabled = shapeshiftDisabled.has(traitId) || passiveDisabled || inactiveShapeshiftBestial;
     card.classList.toggle("twf-dbu-shapeshift-disabled", shapeshiftDisabled.has(traitId));
@@ -812,6 +1172,52 @@ function bestialSection(actor) {
     return `<section class="twf-dbu-bestial-source-panel${inactive ? " twf-dbu-bestial-source-inactive" : ""}" data-twf-bestial-source="${escapeHTML(grant.key)}"><header><span><strong>${escapeHTML(grant.name)}</strong><small>${selected.length}/${grant.limit} Bestial Traits${inactive ? " · Inactive transformation" : ""}</small></span>${add}</header><div class="twf-dbu-bestial-source-body"><div class="traits-list twf-dbu-bestial-list">${cards || '<div class="empty-message">No Bestial Trait selected from this source.</div>'}</div></div></section>`;
   }).join("");
   return `<section class="twf-dbu-bestial-section${minimized}"><div class="section-header">Bestial Traits <span class="twf-dbu-count">${chosen.length}/${grants.reduce((total, grant) => total + grant.limit, 0)}</span><button type="button" class="twf-dbu-bestial-collapse-all" title="Minimize or restore all Bestial Trait source panels"><i class="fas ${preferences.bestialSourcesCollapsed ? "fa-chevron-right" : "fa-chevron-down"}"></i> ${preferences.bestialSourcesCollapsed ? "Expand sources" : "Minimize sources"}</button></div><div class="twf-dbu-bestial-sources">${sourcePanels}</div></section>`;
+}
+
+// Dark Evolution's Monster Traits are character traits, not configuration of a
+// particular form.  Keep their selection with the normal Traits UI; its
+// Bestial Monster selection then naturally feeds the source-aware Bestial UI.
+function darkEvolutionMonsterSection(actor) {
+  const entries = (actor.system.transformations ?? []).map((transformation, index) => ({ transformation, index }))
+    .filter(({ transformation, index }) => transformation?.catalogKey === "mutation" && (actor.system.transformationOptionSelections?.[index] ?? actor.system.transformationOptionSelections?.[String(index)] ?? {}).mutationTrait === "dark_evolution");
+  if (!entries.length) return "";
+  const owner = actor.isOwner, groups = monsterTraitsCatalog();
+  return entries.map(({ transformation, index }) => {
+    const selected = darkEvolutionSelections(actor.system, index), active = isActiveShapeshiftBestialSource(actor.system, `dark-evolution:${index}`), collapsed = !!traitDisplayPreferences(actor).darkEvolutionCollapsed?.[index];
+    const rows = groups.map(group => {
+      const checked = selected.includes(group.name), disabled = !owner || (!checked && selected.length >= 2);
+      const effects = (group.effects ?? []).map(effect => `<span class="twf-dbu-dark-evolution-effect"><b>Lv.${effect.level} [${escapeHTML(effect.keyword ?? effect.activationType ?? "Effect")}]:</b> ${escapeHTML(effect.text ?? "")}</span>`).join("");
+      return `<label class="effect-option-checkbox twf-dbu-dark-evolution-option ${checked ? "selected" : ""} ${disabled ? "disabled" : ""}"><input type="checkbox" data-twf-dark-evolution-monster data-index="${index}" data-name="${escapeHTML(group.name)}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""}><span class="option-name">${escapeHTML(group.name)}</span><span class="option-text twf-dbu-dark-evolution-effects">${effects}</span></label>`;
+    }).join("");
+    return `<section class="twf-dbu-dark-evolution-panel${active ? "" : " twf-dbu-dark-evolution-inactive"}${collapsed ? " collapsed" : ""}" data-twf-dark-evolution-index="${index}"><div class="section-header"><span>${escapeHTML(transformation.name || "Mutation")} — Dark Evolution</span><span class="twf-dbu-dark-evolution-actions"><span class="twf-dbu-count">${selected.length}/2 Monster Traits</span><button type="button" class="trait-expand twf-dbu-dark-evolution-expand" title="Expand/Collapse"><i class="fas ${collapsed ? "fa-chevron-right" : "fa-chevron-down"}"></i></button></span></div><div class="twf-dbu-dark-evolution-body"><p>Choose two Monster Traits. These selections follow Mutation’s active toggle; <strong>Mutating Beast</strong> is not permitted. Selecting <strong>Bestial Monster</strong> unlocks its separate Bestial Trait selection below.</p><div class="mut-checkbox-list">${rows}</div></div></section>`;
+  }).join("");
+}
+
+function attachDarkEvolutionMonsterListeners(root, actor) {
+  if (!actor.isOwner) return;
+  root.querySelectorAll(".twf-dbu-dark-evolution-expand").forEach(button => button.addEventListener("click", async event => {
+    const panel = event.currentTarget.closest(".twf-dbu-dark-evolution-panel");
+    if (!panel) return;
+    const index = panel.dataset.twfDarkEvolutionIndex;
+    const preferences = foundry.utils.deepClone(traitDisplayPreferences(actor));
+    preferences.darkEvolutionCollapsed ??= {};
+    preferences.darkEvolutionCollapsed[index] = !panel.classList.contains("collapsed");
+    await actor.setFlag(MODULE_ID, "traitDisplay", preferences);
+  }));
+  root.querySelectorAll("[data-twf-dark-evolution-monster]").forEach(input => input.addEventListener("change", async event => {
+    const index = n(event.currentTarget.dataset.index), name = event.currentTarget.dataset.name;
+    const selections = foundry.utils.deepClone(actor.system.transformationOptionSelections ?? {});
+    selections[index] ??= {};
+    const selected = darkEvolutionSelections(actor.system, index);
+    const next = event.currentTarget.checked ? [...new Set([...selected, name])].slice(0, 2) : selected.filter(value => value !== name);
+    selections[index].darkEvolutionMonsterTraits = next;
+    // Mirror the native field for compatibility with existing sheets and its
+    // Mutation summary, while the per-transformation value remains canonical.
+    const meta = foundry.utils.deepClone(actor.system.transformationMeta ?? {});
+    meta.mutationState ??= {};
+    meta.mutationState.darkEvolutionMonsterTraits = next;
+    await actor.update({ "system.transformationOptionSelections": selections, "system.transformationMeta": meta });
+  }));
 }
 
 async function updateRacialBestial(actor, change) { await actor.setFlag(MODULE_ID, "racialBestialTraits", change(validRacialBestial(actor))); }
@@ -1036,6 +1442,24 @@ function formulaWithModifier(formula, modifier) {
   if (!modifier) return formula || "1d10";
   return `${formula || "1d10"}${modifier > 0 ? "+" : ""}${modifier}`;
 }
+function legacyProfileRollTech(tech) {
+  const profile = nativeProfile(tech);
+  const storedCharges = n(tech?._twfStoredBaseEnergyCharges ?? tech?.baseEnergyCharges);
+  const charges = storedCharges + n(tech?.extraEnergyCharges);
+  if (profile === "Beam") return { ...tech, profile: "Simple", _twfOriginalProfile: tech.profile, baseEnergyCharges: n(tech.baseEnergyCharges) + 1 };
+  if (profile === "Powered") return { ...tech, _twfOriginalProfile: tech.profile, baseEnergyCharges: n(tech.baseEnergyCharges) + 1 };
+  if (profile === "Mega Flare") return { ...tech, profile: "Simple", _twfOriginalProfile: tech.profile, baseEnergyCharges: (charges * 2) + n(tech._twfTalentChargeBonus), extraEnergyCharges: 0 };
+  return tech;
+}
+function applyLegacyProfileCombatResult(result, tech, rollType, tier) {
+  const profile = nativeProfile(tech), legacy = LEGACY_PROFILE_RULES[profile];
+  if (!legacy || !result) return result;
+  let formula = result.formula, damageCat = legacy.damageCat;
+  // Explosion's old rules grant a flat Strike bonus; the base system does not
+  // include it in _calcTechStrike.
+  if (rollType === "strike" && profile === "Explosion") formula = formulaWithModifier(formula, Math.max(1, n(tier)));
+  return { ...result, formula, damageCat };
+}
 function appendShapeshiftWeaponrySources(sheet, context, system) {
   const sources = [];
   const activeBuffs = (sheet._trackerSourceGroups ?? []).flatMap(group => group.sources ?? []).find(source => source.activeBuffs)?.activeBuffs ?? [];
@@ -1188,7 +1612,8 @@ function clampCriticalTarget(value) { return Math.max(7, Math.min(10, value)); }
 
 function skillTraitBonus(system, skillKey) {
   const racial = skillKey === "perception" ? passiveRollBonuses(system).perception : 0;
-  return racial + n(simpleUniquePassiveBonuses(system).skill[canonicalSkillKey(skillKey)]);
+  const key = canonicalSkillKey(skillKey);
+  return racial + (key === "cooking" ? cookingDirectSkillBonus(system) : 0) + n(simpleUniquePassiveBonuses(system).skill[key]);
 }
 
 // The database calls this skill "crafting" even though its displayed name is
@@ -1208,6 +1633,7 @@ function giftedStudentTPPerSkillImprovement(system) {
 }
 
 function naturalSkillBonus(system, skillKey) {
+  if (canonicalSkillKey(skillKey) === "cooking") return cookingNaturalBonus(system);
   if (canonicalSkillKey(skillKey) !== "crafting") return 0;
   return (system.talents ?? []).includes("genius_designer") || activePassiveRuleText(system).some(text => /increase the natural result of all craft skill checks by\s*1/i.test(String(text))) ? 1 : 0;
 }
@@ -1245,8 +1671,11 @@ function updateVisibleSkillBonus(row, trait, misc, auraPenalty = 0, actor = null
   bonusCell.title = pieces.join(" | ");
 }
 
-function attachSkillColumns(root, app) {
-  const actor = app.actor;
+function attachSkillColumns(root, appOrActor) {
+  // Accepting both shapes keeps this render-time enhancement safe if a
+  // caller supplies either the sheet app or its actor.
+  const actor = appOrActor?.actor ?? appOrActor;
+  if (!actor) return;
   const table = root.querySelector(".skills-container .skills-table");
   if (!table) return;
   const header = table.querySelector("thead tr");
@@ -1344,6 +1773,43 @@ function addCraftSkillRows(root, actor) {
   base.dataset.twfCraftBase = "true"; base.style.display = "none";
   const craftDef = (CONFIG.DBU?.skillsData ?? []).find(skill => skill.id === "crafting"), attribute = craftDef?.attribute ?? "sc", attributeBonus = Math.floor(n(actor.system.attributes?.[attribute]?.score) / 2), gifted = giftedStudentSkillBonus(actor.system);
   for (const [specialty, rank] of Object.entries(counts)) { const row = base.cloneNode(true), baseBonus = attributeBonus + (n(rank) * 2) + gifted; row.style.display = ""; row.dataset.skill = `crafting:${specialty}`; row.querySelector('.skill-name').textContent = `Craft (${specialty})`; row.querySelector('.skill-ranks').textContent = rank; const bonus = row.querySelector(".skill-bonus"); if (bonus) { bonus.textContent = signed(baseBonus); bonus.dataset.twfBaseBonus = String(baseBonus); } row.querySelector('[data-skill]')?.setAttribute('data-skill', `crafting:${specialty}`); base.insertAdjacentElement("afterend", row); }
+}
+
+// Cooking is registered in DBU's catalog so the native rank/prerequisite
+// machinery can use it, but its visible row belongs between Concealment and
+// Craft. Clone the native row into that position, exactly like Craft's
+// specialty rows, and keep the catalog row hidden.
+function addCookingSkillRow(root, actor) {
+  const native = root.querySelector('.skills-table tbody tr[data-skill="cooking"]');
+  const anchor = root.querySelector('.skills-table tbody tr[data-skill="concealment"]');
+  // Cooking is a module-registered skill. Older/native sheet contexts may not
+  // emit a row for it at all, so use the Concealment row as a structural
+  // template when there is no native Cooking row to clone.
+  if (!native && !anchor) return;
+  const enabled = cookingEnabled(actor);
+  let inserted = root.querySelector('.skills-table tbody tr.twf-dbu-cooking-row');
+  if (!enabled) {
+    if (native) native.hidden = true;
+    else inserted?.remove();
+    return;
+  }
+  // Reuse the native row when the DBU context emitted one, moving it into
+  // alphabetical position. Only older contexts without a Cooking row need a
+  // structural clone, so no hidden duplicate can mask the visible entry.
+  inserted = native ?? inserted ?? anchor.cloneNode(true);
+  inserted.classList.add("twf-dbu-cooking-row");
+  inserted.dataset.twfCookingNative = native ? "true" : "false";
+  inserted.dataset.skill = "cooking";
+  inserted.hidden = false;
+  inserted.removeAttribute("hidden");
+  inserted.querySelector(".skill-name")?.replaceChildren(document.createTextNode("Cooking"));
+  inserted.querySelector(".attr-badge")?.replaceChildren(document.createTextNode("SC"));
+  const ranks = cookingRanks(actor.system), attributeBonus = Math.floor(n(actor.system.attributes?.sc?.score) / 2), gifted = giftedStudentSkillBonus(actor.system);
+  inserted.querySelector(".skill-ranks")?.replaceChildren(document.createTextNode(String(ranks)));
+  const bonus = inserted.querySelector(".skill-bonus");
+  if (bonus) { bonus.textContent = signed(attributeBonus + (ranks * 2) + gifted); bonus.dataset.twfBaseBonus = String(attributeBonus + (ranks * 2) + gifted); }
+  inserted.querySelectorAll("[data-skill]").forEach(control => control.setAttribute("data-skill", "cooking"));
+  if (inserted !== anchor && inserted.previousElementSibling !== anchor) anchor.insertAdjacentElement("afterend", inserted);
 }
 
 function hasTechniqueLink(technique, linkType) {
@@ -1568,6 +2034,7 @@ async function rollSkillAsDBUCard(sheet, event) {
   if (game.dice3d) {
     try { await game.dice3d.showForRoll(roll, game.user, true); if (criticalRoll) await game.dice3d.showForRoll(criticalRoll, game.user, true); } catch (error) { /* Dice So Nice is optional. */ }
   }
+  return { total, natural, rawNatural, bonus, critical, botch, skillKey: baseSkillKey };
 }
 
 // DBU prepares Alternate Sight's Dodge Natural Result bonus but evaluates the
@@ -1613,6 +2080,25 @@ function staleNonSkillImprovementTP(system) {
 
 async function patchSheet() {
   const route = foundry.utils.getRoute(`systems/${SYSTEM_ID}/module/sheets/character-sheet.mjs`); const { DBUCharacterSheet } = await import(route); const proto = DBUCharacterSheet.prototype;
+  wrap(proto, "getData", async function (original, options = {}) {
+    const context = await original(options);
+    context.raceOptions = { ...(context.raceOptions ?? {}), ...MINION_RACE_LABELS };
+    const race = this.actor?.system?.race;
+    if (MINION_RACE_LABELS[race]) context.raceLabel = MINION_RACE_LABELS[race];
+    return context;
+  });
+  wrap(proto, "_addTransformationFromCatalog", async function (original, catalogKey) {
+    const result = await original(catalogKey);
+    const entry = CONFIG.DBU?.transformationsCatalog?.[catalogKey];
+    if (entry?.category !== "temporary_state") return result;
+    const transformations = foundry.utils.deepClone(this.actor.system.transformations ?? []);
+    const added = [...transformations].reverse().find(transformation => transformation.catalogKey === catalogKey);
+    if (added && added.transformationType !== "temporary_state") {
+      added.transformationType = "temporary_state";
+      await this.actor.update({ "system.transformations": transformations });
+    }
+    return result;
+  });
   // A rendered Skill Improvement shows its default TP (25 at Level 1), and
   // the base sheet can persist that display value when its perk is changed.
   // Clear it during the same submission, before native row merging restores
@@ -1626,7 +2112,39 @@ async function patchSheet() {
   });
   wrap(proto, "_calcTechTPCost", function (_original, tech) { return Math.max(0, signatureTPBeforeFree(tech) - n(tech?.freeTP)); });
   wrap(proto, "_calcAuraTPCost", function (_original, aura) { let total = 15; for (const advantage of aura?.advantages ?? []) total += correctedAuraTP(advantage, "advantages"); for (const disadvantage of aura?.disadvantages ?? []) total += correctedAuraTP(disadvantage, "disadvantages"); return Math.max(10, total - n(aura?.freeTP)); });
+  wrap(proto, "_calcApparelBenefitLabel", function (original, item) {
+    if (item?.system?.equipmentType !== "apparel") return original(item);
+    const bonus = n(this.actor._calcApparelBonus(item)), category = item.system.apparelCategory;
+    if (category === "armor") return `DR +${bonus}`;
+    if (category === "weights") return `-${apparelGradeRank(item)} Combat`;
+    if (category === "combat_clothing") return `+${Math.ceil(bonus / 2)} Defense`;
+    if (category === "standard_clothing") return "No penalty";
+    return "";
+  });
+  wrap(proto, "_calcDoffBonus", function (original, item) {
+    if (item?.system?.equipmentType === "apparel") return item.system.apparelCategory === "weights" ? Math.ceil(apparelGradeRank(item) / 2) : 0;
+    return original(item);
+  });
+  wrap(proto, "_getGradeLabel", function (original, item) {
+    if (item?.system?.equipmentType === "apparel") return apparelGradeInfo(item).name;
+    return original(item);
+  });
   wrap(proto, "_prepareAurasData", function (original, context, system) { const result = original(context, system); const targets = downtimeBenefits(this.actor).tpMaxTargets; for (const aura of context.signatureAuras ?? []) { for (const advantage of aura.advantages ?? []) advantage.tpCost = correctedAuraTP(advantage, "advantages"); for (const disadvantage of aura.disadvantages ?? []) disadvantage.tpCost = correctedAuraTP(disadvantage, "disadvantages"); aura.tpMax = n(aura.tpMax) + n(targets[`aura:${aura.id}`]); } return result; });
+  wrap(proto, "_prepareCombatRollsData", function (original, context, system) {
+    const result = original(context, system), penalty = n(system?.equipment?.combatPenalty);
+    if (!penalty || !context.combatRolls) return result;
+    const haste = n(system.aptitudes?.haste), awareness = n(system.aptitudes?.awareness), defense = n(system.aptitudes?.defenseValue);
+    const strikeMods = n(system.aptitudes?.strikeBuffTotal) - penalty;
+    const dodgeMods = n(system.aptitudes?.dodgeBuffTotal) - penalty;
+    const woundMods = n(system.aptitudes?.woundBuffTotal) - penalty;
+    context.combatRolls.strike.additionalMods = signed(strikeMods);
+    context.combatRolls.strike.total = signed(haste + awareness + strikeMods);
+    context.combatRolls.dodge.additionalMods = signed(dodgeMods);
+    context.combatRolls.dodge.total = signed(defense + dodgeMods);
+    for (const type of ["physical", "energy"]) context.combatRolls.wound[type].total = signed(n(system.attributes?.fo?.totalScore) + woundMods);
+    context.combatRolls.wound.magic.total = signed(n(system.attributes?.ma?.totalScore) + woundMods);
+    return result;
+  });
   wrap(proto, "_prepareProgressionData", function (original, context, system) {
     const result = original(context, system);
     const staleTP = staleNonSkillImprovementTP(system);
@@ -1652,12 +2170,32 @@ async function patchSheet() {
     return result;
   });
   for (const method of ["_calcTechStrike", "_calcTechWound"]) wrap(proto, method, function (original, tech, system, tier) {
+    const env = optionalEnvironment(), state = optionalActorState(this.actor), gravity = GRAVITY_DEGREES[n(env.gravity.degree)] ?? GRAVITY_DEGREES[0];
+    if (env.gravity.enabled && state.gravity && gravity.penalty && system?.aptitudes && !system._twfGravityPenaltyApplied) {
+      system = { ...system, _twfGravityPenaltyApplied: true, aptitudes: { ...system.aptitudes,
+        strikeBuffTotal: n(system.aptitudes.strikeBuffTotal) - gravity.penalty,
+        dodgeBuffTotal: n(system.aptitudes.dodgeBuffTotal) - gravity.penalty,
+        woundBuffTotal: n(system.aptitudes.woundBuffTotal) - gravity.penalty } };
+    }
     const normalizedTech = hasMF(tech) && String(tech.profile ?? "").startsWith(MF_PREFIX)
-      ? { ...tech, profile: nativeProfile(tech) } : tech;
+      ? { ...tech, profile: nativeProfile(tech), _twfOriginalProfile: tech.profile } : tech;
+    const talentTech = techniqueWithTalentCharges(this.actor, normalizedTech);
+    // Beam and Mega Flare have old-rules automatic Energy Charge effects. Feed
+    // those charges through the native formula without changing stored fields.
+    const rollTech = legacyProfileRollTech(talentTech);
     const applyShapeshiftWeapon = result => {
-      const bonuses = shapeshiftWeaponTechniqueBonuses(normalizedTech, system);
+      const bonuses = shapeshiftWeaponTechniqueBonuses(talentTech, system);
       if (!bonuses || !result?.formula) return result;
       return { ...result, formula: method === "_calcTechStrike" ? appendFormulaExtras(result.formula, bonuses.strike) : appendFormulaExtras(result.formula, bonuses.wound, bonuses.woundDice) };
+    };
+    const applyTalentProfiles = result => {
+      let adjusted = applyLegacyProfileCombatResult(result, talentTech, method === "_calcTechStrike" ? "strike" : "wound", tier);
+      if (method === "_calcTechStrike") adjusted = applyUniqueTechniqueProfileResult(adjusted, this.actor, rollTech, system, tier, "strike");
+      if (method === "_calcTechWound") {
+        adjusted = applyUniqueTechniqueProfileResult(adjusted, this.actor, rollTech, system, tier, "wound");
+        adjusted = applyTechniqueChargeDiceResult(adjusted, this.actor, rollTech, tier);
+      }
+      return applyShapeshiftWeapon(adjusted);
     };
     if (method === "_calcTechWound" && normalizedTech.foundation === "Magic" && hasPassiveText(system, /increase the wound rolls of your magic attacks by\s*2\(t\)/i)) {
       system = { ...system, aptitudes: { ...system.aptitudes, woundBuffTotal: n(system.aptitudes?.woundBuffTotal) + (2 * (tier || 1)) } };
@@ -1669,11 +2207,10 @@ async function patchSheet() {
         : normalizedTech.foundation === "Magic" ? n(system.aptitudes?.woundMagic) : 0;
       if (specificWound) {
         const woundSystem = { ...system, aptitudes: { ...system.aptitudes, woundBuffTotal: n(system.aptitudes?.woundBuffTotal) + specificWound } };
-        return applyShapeshiftWeapon(applyMaximumChargeWoundResult(original(normalizedTech, woundSystem, tier), normalizedTech, tier));
+        return applyTalentProfiles(original(rollTech, woundSystem, tier));
       }
     }
-    const result = original(normalizedTech, system, tier);
-    return applyShapeshiftWeapon(method === "_calcTechWound" ? applyMaximumChargeWoundResult(result, normalizedTech, tier) : result);
+    return applyTalentProfiles(original(rollTech, system, tier));
   });
   wrap(proto, "_prepareTechniquesData", function (original, context, system) {
     const result = original(context, system);
@@ -1684,6 +2221,7 @@ async function patchSheet() {
     }
     const profileData = CONFIG.DBU?.profileData ?? {}, profileCosts = CONFIG.DBU?.profileKpCosts ?? {};
     const targets = downtimeBenefits(this.actor).tpMaxTargets;
+    let signatureTPDisplayDelta = 0;
     for (const tech of context.signatureTechniques ?? []) {
       // The base sheet persists a TP total on each selected row. Recalculate it
       // here as well, so older characters display and use the authoritative
@@ -1692,9 +2230,31 @@ async function patchSheet() {
       for (const disadvantage of tech.disadvantages ?? []) disadvantage.tpCost = correctedTechniqueTP(disadvantage, "disadvantages");
       tech.tpMax = n(tech.tpMax) + n(targets[`tech:${tech.id}`]);
       if (hasMF(tech)) tech.availableProfiles = [...new Set([...(tech.availableProfiles ?? []), ...ENERGY_PROFILES.map(profile => `${MF_PREFIX}${profile}`)])];
+      const favored = favoredTechniqueDetails(this.actor, tech);
+      const talentChargeBonus = talentEnergyChargeBonus(this.actor, tech);
+      tech._twfStoredBaseEnergyCharges = n(tech.baseEnergyCharges);
+      tech.talentEnergyChargeBonus = talentChargeBonus;
+      if (talentChargeBonus) tech.baseEnergyCharges = tech._twfStoredBaseEnergyCharges + talentChargeBonus;
+      // Favored TP is an additional allowance as well as an immediate cost
+      // reduction: it lets the technique exceed its ordinary TP maximum by
+      // the size of the Favored pool without changing the stored tpMax field.
+      tech.tpMax += n(favored.tpPool);
+      const tpBeforeFavoredPool = n(tech.tpCost);
+      // Rebuild the displayed/limited TP in the rules' order: Favored TP is
+      // applied first, then ordinary Free TP. Unlike the native sheet's
+      // minimum, Favored TP may reduce the displayed cost below 8 or to zero.
+      const favoredTPApplied = favoredTechniqueTPApplied(this.actor, tech);
+      const uncappedTP = signatureTPUncapped(tech);
+      tech.tpCost = Math.max(0, uncappedTP - favoredTPApplied - n(tech.freeTP));
+      signatureTPDisplayDelta += tech.tpCost - tpBeforeFavoredPool;
+      tech.isFavoredTechnique = favored.active;
+      tech.favoredTPPool = favored.tpPool;
+      tech.favoredTPApplied = favoredTPApplied;
+      tech.favoredTPRemaining = Math.max(0, favored.tpPool - favoredTPApplied);
       const tier = Math.max(1, n(system.tier));
       const energyReduction = energyControlReduction(this.actor, "tech", tech.id);
       const shapeshiftWeapon = shapeshiftWeaponTechniqueBonuses(tech, system);
+      const uniqueTechnique = uniqueTechniqueDetails(this.actor, tech, profileCosts);
       const kp = signatureKPBreakdown(tech, profileCosts, energyReduction.total / tier);
       tech.profileBaseKP = kp.profileBaseKP;
       tech.kpCost = kp.kpCost;
@@ -1706,22 +2266,40 @@ async function patchSheet() {
       tech.kpReduction = officialDisadvantageTP(tech);
       tech.appliedKPReduction = kp.kpReduction;
       tech.kpIncrease = kp.kpIncrease;
-      tech.finalKP = Math.max(0, kp.finalKP - n(shapeshiftWeapon?.kpReduction));
+      tech.uniqueTechniqueKPIncrease = n(uniqueTechnique?.kpIncrease);
+      tech.finalKP = Math.max(0, kp.finalKP - n(shapeshiftWeapon?.kpReduction)) + tech.uniqueTechniqueKPIncrease;
       tech.maintenanceKP = Math.ceil(tech.finalKP / 2);
       tech.kpActualTP = kp.actualTP;
       tech.kpMinimum = kp.minimumKP;
-      tech.kpReductionDetails = { profile: kp.profileReduction, disadvantages: kp.disadvantageReduction, energyControl: energyReduction.selected / tier, techniqueMaster: energyReduction.techniqueMaster / tier, shapeshiftWeapon: n(shapeshiftWeapon?.kpReduction), inefficiency: kp.kpIncrease };
+      tech.kpReductionDetails = { profile: kp.profileReduction, disadvantages: kp.disadvantageReduction, energyControl: energyReduction.selected / tier, techniqueMaster: energyReduction.techniqueMaster / tier, shapeshiftWeapon: n(shapeshiftWeapon?.kpReduction), uniqueTechnique: tech.uniqueTechniqueKPIncrease, inefficiency: kp.kpIncrease };
       if (profileData[kp.profile]) tech.profileInfo = { ...profileData[kp.profile], kpCost: kp.profileBaseKP };
+      if (uniqueTechnique) tech.uniqueTechniqueProfile = { profile: uniqueTechnique.profile, nativeProfile: uniqueTechnique.nativeProfile, effect: uniqueTechnique.profileData?.effect ?? "", range: uniqueTechnique.profileData?.range ?? "—", damageCat: uniqueTechnique.profileData?.damageCat ?? "Standard", profileKP: uniqueTechnique.profileKP, kpIncrease: uniqueTechnique.kpIncrease, ultimate: uniqueTechnique.ultimate, chargeDieUpgrade: uniqueTechnique.chargeDieUpgrade };
+    }
+    if (signatureTPDisplayDelta) {
+      context.tpSpentSignatures = n(context.tpSpentSignatures) + signatureTPDisplayDelta;
+      context.tpRemaining = n(context.tpRemaining) - signatureTPDisplayDelta;
     }
     return result;
   });
   wrap(proto, "_prepareCombatData", function (original, context, system) {
-    const result = original(context, system);
-    appendShapeshiftWeaponrySources(this, context, system);
+    const env = optionalEnvironment(), state = optionalActorState(this.actor), gravity = GRAVITY_DEGREES[n(env.gravity.degree)] ?? GRAVITY_DEGREES[0];
+    // Never mutate actor.system during preparation.  Build a temporary combat
+    // snapshot instead, so the environmental penalty is applied to every
+    // native attack/dodge/wound formula without accumulating on re-renders.
+    const gravityActive = env.gravity.enabled && state.gravity && gravity.penalty && system?.aptitudes;
+    const combatSystem = gravityActive
+      ? { ...system, _twfGravityPenaltyApplied: true, aptitudes: { ...system.aptitudes,
+          strikeBuffTotal: n(system.aptitudes.strikeBuffTotal) - gravity.penalty,
+          dodgeBuffTotal: n(system.aptitudes.dodgeBuffTotal) - gravity.penalty,
+          woundBuffTotal: n(system.aptitudes.woundBuffTotal) - gravity.penalty } }
+      : system;
+    const result = original(context, combatSystem);
+    appendShapeshiftWeaponrySources(this, context, combatSystem);
+    context.twfGravity = env.gravity.enabled && state.gravity ? { degree: n(env.gravity.degree), label: gravity.label, penalty: gravity.penalty, checkTN: gravity.tn } : null;
     return result;
   });
   wrap(proto, "_calcCombatCTs", function (original, system, details = {}) { const result = original(system, details); const passive = passiveRollBonuses(system); if (["Energy", "Magic"].includes(details.foundation)) result.strikeCT = clampCriticalTarget(result.strikeCT - passive.energyMagicStrikeCT); return result; });
-  wrap(proto, "_calcTechCT", function (original, tech, system) { const shapeshiftWeapon = shapeshiftWeaponTechniqueBonuses(tech, system); const result = original(shapeshiftWeapon ? { ...tech, isWeapon: true } : tech, system); const reduction = passiveRollBonuses(system).signatureCT; if (reduction) { result.strikeCT = clampCriticalTarget(result.strikeCT - reduction); result.woundCT = clampCriticalTarget(result.woundCT - reduction); result.notes = [...(result.notes ?? []), `Racial Trait: Signature Technique CT -${reduction}`]; } if (talentSelection(this.actor, "archetypeFocus") === tech.foundation && hasPassiveText(system, /select a foundation\. decrease the critical target/i)) { result.strikeCT = clampCriticalTarget(result.strikeCT - 1); result.woundCT = clampCriticalTarget(result.woundCT - 1); } if (shapeshiftWeapon?.strikeCT) { result.strikeCT = clampCriticalTarget(result.strikeCT - shapeshiftWeapon.strikeCT); result.notes = [...(result.notes ?? []), "Shapeshift Weapon: Targeting System Natural Strike +1"]; } return result; });
+  wrap(proto, "_calcTechCT", function (original, tech, system) { const shapeshiftWeapon = shapeshiftWeaponTechniqueBonuses(tech, system); const result = original(shapeshiftWeapon ? { ...tech, isWeapon: true } : tech, system); const reduction = passiveRollBonuses(system).signatureCT; if (reduction) { result.strikeCT = clampCriticalTarget(result.strikeCT - reduction); result.woundCT = clampCriticalTarget(result.woundCT - reduction); result.notes = [...(result.notes ?? []), `Racial Trait: Signature Technique CT -${reduction}`]; } if (talentSelection(this.actor, "archetypeFocus") === tech.foundation && hasPassiveText(system, /select a foundation\. decrease the critical target/i)) { result.strikeCT = clampCriticalTarget(result.strikeCT - 1); result.woundCT = clampCriticalTarget(result.woundCT - 1); } if (nativeProfile(tech) === "Kiai") { result.strikeCT = clampCriticalTarget(result.strikeCT - 1); result.woundCT = clampCriticalTarget(result.woundCT - 1); result.notes = [...(result.notes ?? []), "Kiai Profile: Critical Target -1"]; } if (shapeshiftWeapon?.strikeCT) { result.strikeCT = clampCriticalTarget(result.strikeCT - shapeshiftWeapon.strikeCT); result.notes = [...(result.notes ?? []), "Shapeshift Weapon: Targeting System Natural Strike +1"]; } return result; });
   wrap(proto, "_onRollSkill", function (_original, event) { return rollSkillAsDBUCard(this, event); });
   wrap(proto, "_onTfStressTest", async function (original, event) {
     const bonuses = downtimeBenefits(this.actor), target = bonuses.stressNaturalTransforms.at(-1);
@@ -1813,6 +2391,15 @@ async function patchSheet() {
     else conditions.push({ id: "fatigued", active: true, stacks: 1 });
     await this.actor.update({ "system.conditions": conditions });
     ui.notifications.warn(`${this.actor.name} leaves a Burnout Aura and gains Fatigued.`);
+  });
+  wrap(proto, "_onInitiateDuel", async function (original, event) {
+    const env = optionalEnvironment(), state = optionalActorState(this.actor), current = n(env.tension.current);
+    if (env.tension.enabled && state.tension && env.tension.mode === "automated" && current < 4) {
+      event?.preventDefault?.();
+      ui.notifications.error(`Tension is too low for the Duel Maneuver (requires Tension 4+; current ${current}).`);
+      return;
+    }
+    return original(event);
   });
   wrap(proto, "_onRollTrackerAttack", function (original, event) {
     const { source } = getTrackerSource(this, event);
@@ -1911,6 +2498,15 @@ function downtimeBenefits(actor) {
   }
   return result;
 }
+function roleAttributeBenefits(actor) {
+  const result = Object.fromEntries(["ag", "fo", "te", "sc", "in", "ma", "pe"].map(key => [key, 0]));
+  if (!optionalActorState(actor).roles) return result;
+  for (const role of (actor.getFlag(MODULE_ID, "roles") ?? [])) {
+    if (role?.active === false || role?.id !== "elite") continue;
+    for (const key of Object.keys(result)) result[key] += Math.max(0, Math.min(2, n(role.attributePoints?.[key])));
+  }
+  return result;
+}
 function downtimeCraftRanks(actor, specialty) {
   const active = Object.values(activeCraftSpecialties(actor));
   if (specialty === "All Craft") return active.length;
@@ -1996,6 +2592,45 @@ function racialLifeModifierInfo(actor, system) {
   return { standard, base, sources, traitBonus, total: base + traitBonus };
 }
 
+function minionTraitEnabled(system, traitId, level) {
+  const trait = Object.values(CONFIG.DBU?.racialTraitsCatalog ?? {}).flat().find(entry => entry.id === traitId);
+  if (!trait || !(system.racialTraits ?? []).includes(traitId)) return false;
+  const slug = String(trait.name).toLowerCase().replace(/[^a-z0-9]/g, "_");
+  return system.effectTracking?.enabledPassives?.[`racial_${trait.traitCategory || "secondary"}_${slug}_${level}`] !== false;
+}
+
+// A small set of unconditional numeric minion effects can be applied safely
+// through the same derived-data fields used by the native actor. Conditional
+// battlefield decisions remain in the trait text, just as they do for the
+// other DBU racial traits.
+function applyMinionNumericPassives(system) {
+  const tier = n(system.tier) || 1;
+  system.aptitudes ??= {};
+  if (minionTraitEnabled(system, "twf_minion_saibamen_seedling_biology", 2)) system.aptitudes.defenseValue = n(system.aptitudes?.defenseValue) + tier;
+  if (minionTraitEnabled(system, "twf_minion_saibamen_surprise_tactics", 1)) {
+    for (const key of ["acrobatics", "stealth"]) {
+      const skill = system.skills?.[key];
+      if (skill && typeof skill === "object") skill.rank = n(skill.rank) + 1;
+    }
+  }
+  const robotsPurpose = (system.racialOptionSelections ?? {})["twf_minion_robots_purpose"]?.[1];
+  if (robotsPurpose === "Researcher" && minionTraitEnabled(system, "twf_minion_robots_purpose", 1)) {
+    const scores = Object.values(system.attributes ?? {}).map(attribute => n(attribute?.totalScore ?? attribute?.score));
+    const scholarship = n(system.attributes?.sc?.totalScore ?? system.attributes?.sc?.score);
+    if (scholarship >= Math.max(...scores)) {
+      system.status ??= {};
+      system.status.soak = n(system.status?.soak) + tier;
+      system.aptitudes.initiative = n(system.aptitudes?.initiative) + tier;
+    }
+  }
+  const oniEmployment = (system.racialOptionSelections ?? {})["twf_minion_oni_afterlife_officials"]?.[1];
+  if (oniEmployment === "Employed for Smarts" && minionTraitEnabled(system, "twf_minion_oni_afterlife_officials", 1)) {
+    const scores = Object.values(system.attributes ?? {}).map(attribute => n(attribute?.totalScore ?? attribute?.score));
+    const scholarship = n(system.attributes?.sc?.totalScore ?? system.attributes?.sc?.score);
+    if (scholarship >= Math.max(...scores)) for (const key of ["strikeBuffTotal", "dodgeBuffTotal", "woundBuffTotal"]) system.aptitudes[key] = n(system.aptitudes?.[key]) + tier;
+  }
+}
+
 function nativeLateRacialLifeBonus(system) {
   const bio = n(system.bioAndroidBonuses?.geneticResilienceLifeMod);
   const majin = n(system.majinBonuses?.roomyBiologyLifeMod);
@@ -2035,8 +2670,10 @@ function shapeshiftWeaponTechniqueBonuses(tech, system) {
   if (!form) return null;
   const tier = Math.max(1, n(system.tier)), baseTier = Math.max(1, n(system.baseTier) || tier);
   const qualities = new Set(form.weapon.qualities ?? []), notes = [`Shapeshift Weapon: ${form.weapon.type} ${form.weapon.size} ${form.weapon.category}`];
-  let wound = n(system.status?.might), strike = 0, woundDice = "", kpReduction = 0, strikeCT = 0, dr = 0;
-  if (wound) notes.push(`Might: +${wound} Wound`);
+  // The Might bonus belongs to a different character who equips the Shifter
+  // as a Weapon. It never applies to attacks the Shifter makes while in its
+  // own Weapon form.
+  let wound = 0, strike = 0, woundDice = "", kpReduction = 0, strikeCT = 0, dr = 0;
   if (form.weapon.size === "Small") { strike += tier; wound -= 2 * tier; notes.push(`Small Weapon: +${tier} Strike, -${2 * tier} Wound`); }
   if (form.weapon.size === "Big") { strike -= tier; wound += 2 * tier; notes.push(`Big Weapon: -${tier} Strike, +${2 * tier} Wound`); }
   if (qualities.has("artisan")) { wound += 2 * tier; notes.push(`Artisan: +${2 * tier} Wound`); }
@@ -2053,6 +2690,30 @@ function appendFormulaExtras(formula, modifier = 0, dice = "") {
   return `${formulaWithModifier(formula, modifier)}${dice || ""}`;
 }
 
+function higherDamageCategory(left, right) {
+  const ranks = { Standard: 0, Direct: 1, Lethal: 2 };
+  return n(ranks[right]) > n(ranks[left]) ? right : left;
+}
+
+function applyUniqueTechniqueProfileResult(result, actor, tech, system, tier, rollType) {
+  const unique = uniqueTechniqueDetails(actor, tech);
+  if (!unique || !result?.formula) return result;
+  let formula = result.formula, damageCat = result.damageCat;
+  const damageAttribute = tech.foundation === "Magic"
+    ? n(system.attributes?.ma?.totalScore)
+    : n(system.attributes?.fo?.totalScore);
+  if (rollType === "strike" && unique.nativeProfile === "Cutting") {
+    const haste = n(system.aptitudes?.haste), awareness = n(system.aptitudes?.awareness);
+    formula = formulaWithModifier(formula, (Math.ceil(haste / 2) + Math.floor(awareness * 3 / 4)) - (haste + awareness));
+  }
+  if (rollType === "wound") {
+    if (unique.nativeProfile === "Crushing") formula = formulaWithModifier(formula, Math.floor(damageAttribute / 2) - damageAttribute);
+    if (unique.nativeProfile === "Powered") formula = formulaWithModifier(formula, damageAttribute);
+    damageCat = higherDamageCategory(damageCat, unique.profileData?.damageCat ?? "Standard");
+  }
+  return { ...result, formula, ...(damageCat ? { damageCat } : {}) };
+}
+
 function applyShapeshiftVehicleStatus(system) {
   const vehicle = activeShapeshiftVehicle(system);
   if (!vehicle) return;
@@ -2060,19 +2721,24 @@ function applyShapeshiftVehicleStatus(system) {
   const output = SHAPESHIFT_OUTPUTS.find(entry => entry.id === vehicle.config.vehicle.output) ?? SHAPESHIFT_OUTPUTS[2];
   const sizeDefense = { Minor: 2, Moderate: 1, Major: 0, Massive: -1 }[vehicle.config.vehicle.size] ?? 0;
   const outputDefense = n(String(output.defense).match(/[+-]?\d+/)?.[0]);
-  const defense = (outputDefense + sizeDefense) * baseTier;
+  const defenseBonus = (outputDefense + sizeDefense) * baseTier;
+  // Vehicle Dodge is an override, not an equipment bonus. The vehicle's
+  // Defense Value starts at 4, then receives its Volume and Output modifiers;
+  // character Agility, Apparel, and other ordinary Defense sources do not
+  // carry over while the character is in this Shapeshift vehicle form.
+  const defense = Math.max(0, 4 + defenseBonus);
   const armorRanks = vehicle.config.vehicle.qualities.includes("armor_plating") ? Math.max(1, Math.min(3, n(vehicle.config.vehicle.qualityRanks?.armor_plating) || 1)) : 0;
   const armorDR = armorRanks * 2 * baseTier;
   system.aptitudes ??= {}; system.status ??= {};
-  system.aptitudes.defenseValue = n(system.aptitudes.defenseValue) + defense;
+  system.aptitudes.defenseValue = defense;
   // A Vehicle's Output defines its listed speed, rather than supplying an
   // additive movement bonus. Use it for both of the sheet's speed displays.
   system.status.normalSpeed = output.speed;
   system.status.boostedSpeed = output.speed;
   system.status.damageReduction = n(system.status.damageReduction) + armorDR;
   system.status._twfShapeshiftVehicle = {
-    output: output.name, speed: output.speed, defense, size: vehicle.config.vehicle.size,
-    sizeDefense: sizeDefense * baseTier, armorRanks, armorDR
+    output: output.name, speed: output.speed, defense, defenseBonus, size: vehicle.config.vehicle.size,
+    sizeDefense: sizeDefense * baseTier, outputDefense: outputDefense * baseTier, armorRanks, armorDR
   };
 }
 
@@ -2085,8 +2751,190 @@ function applyShapeshiftWeaponStatus(system) {
   system.status._twfShapeshiftWeapon = { name: `${form.weapon.type} ${form.weapon.size} ${form.weapon.category}`, damageReduction: amount };
 }
 
+// Dark Evolution lets the selected Monster Traits treat any active Alternate
+// or Legendary Form as Monster Form. The native system records those choices
+// but only applies its Monster Trait passives to an actual Monster Form row.
+// Apply the same numeric state here without granting Monster Form's unrelated
+// AMBs, Aspects, or inherent traits.
+function applyDarkEvolutionMonsterPassives(system) {
+  const traits = activeDarkEvolutionMonsterTraits(system);
+  if (!traits.length) return;
+  const tier = Math.max(1, n(system.tier)), baseTier = Math.max(1, n(system.baseTier) || Math.ceil(tier / 2));
+  const names = new Set(traits), status = system.status ?? (system.status = {}), aptitudes = system.aptitudes ?? (system.aptitudes = {});
+  const health = String(status.healthStatus ?? "healthy").toLowerCase();
+  const aboveInjured = health === "healthy" || health === "bruised";
+  const belowInjured = health === "injured" || health === "critical";
+  const resources = system.transformationMeta?.specialResources ?? {};
+  if (names.has("Ravaging Charger")) {
+    aptitudes.monsterRavagingChargerActive = true;
+    status.normalSpeed = n(status.normalSpeed) + tier;
+    status.boostedSpeed = n(status.boostedSpeed) + tier;
+  }
+  if (names.has("Unrelenting")) {
+    aptitudes.monsterUnrelentingActive = true;
+    aptitudes.steadfastBonus = n(aptitudes.steadfastBonus) + 2;
+    if (belowInjured) status.soak = n(status.soak) + (2 * baseTier);
+  }
+  if (names.has("Adaptive Toughness")) {
+    aptitudes.monsterAdaptiveToughnessActive = true;
+    const below = n(system.thresholds?.crossedCount);
+    if (below > 0) status.soak = n(status.soak) + (below * tier);
+  }
+  if (names.has("Limber")) {
+    aptitudes.monsterLimberActive = true;
+    if (aboveInjured) aptitudes.dodgeBuffTotal = n(aptitudes.dodgeBuffTotal) + baseTier;
+  }
+  if (names.has("Evolving Beast")) {
+    aptitudes.monsterEvolvingBeastActive = true;
+    const stacks = n(resources.evolutionStacks?.value);
+    if (stacks >= 2) aptitudes.steadfastBonus = n(aptitudes.steadfastBonus) + 1;
+    if (stacks >= 4) aptitudes.evolvingBeastClashBonus = n(aptitudes.evolvingBeastClashBonus) + tier;
+  }
+  if (names.has("Bloodlust")) {
+    aptitudes.monsterBloodlustActive = true;
+    const stacks = n(resources.bloodlustStacks?.value);
+    if (stacks > 0) { aptitudes.strikeBuffTotal = n(aptitudes.strikeBuffTotal) + stacks * tier; aptitudes.woundBuffTotal = n(aptitudes.woundBuffTotal) + stacks * tier; }
+  }
+  if (names.has("Petrification Plating")) aptitudes.monsterPetrificationActive = true;
+  if (names.has("Shedding Transformation")) aptitudes.monsterSheddingActive = true;
+  if (names.has("Terrifying Visage")) { aptitudes.monsterTerrifyingActive = true; aptitudes.intimidationNaturalResultBonus = n(aptitudes.intimidationNaturalResultBonus) + 1; }
+  if (names.has("Unique Monstrosity")) { aptitudes.monsterUniqueMonstrosityActive = true; aptitudes.uniqueAbilityKPReduction = n(aptitudes.uniqueAbilityKPReduction) + 2 * tier; }
+  if (names.has("Weather Environment")) aptitudes.monsterWeatherEnvironmentActive = true;
+  if (names.has("Bestial Monster")) aptitudes.monsterBestialMonsterActive = true;
+  if (names.has("Brood Parent")) aptitudes.monsterBroodParentActive = true;
+  if (names.has("Vile Aura")) aptitudes.monsterVileAuraActive = true;
+  system._twfDarkEvolutionMonsterTraits = [...names];
+}
+
+// DBU actors are initially prepared before modules finish their ready-time
+// patches. Re-prepare once after this overlay is installed so the first sheet
+// render sees its complete derived data. Resource reconciliation is deliberately
+// narrow: only a resource that was full before a maximum changes stays full.
+// Damaged values and an explicit current-resource edit are always preserved.
+const RESOURCE_RECONCILIATION_GUARD = new Set();
+const RESOURCE_RECONCILIATION_SNAPSHOTS = new Map();
+let resourceReconciliationHooksInstalled = false;
+
+function resourceSnapshot(actor) {
+  const read = key => {
+    const resource = actor.system?.[key] ?? {};
+    const numberOrNull = value => Number.isFinite(Number(value)) ? n(value) : null;
+    return { value: numberOrNull(resource.value), max: numberOrNull(resource.max) };
+  };
+  return { lifePoints: read("lifePoints"), kiPool: read("kiPool") };
+}
+
+function updateIncludesPath(change, path) {
+  return Object.prototype.hasOwnProperty.call(change ?? {}, path) || foundry.utils.hasProperty(change ?? {}, path);
+}
+
+function fullResourceSyncUpdates(actor, before, change = {}) {
+  const updates = {};
+  for (const key of ["lifePoints", "kiPool"]) {
+    const previous = before?.[key];
+    const next = actor.system?.[key] ?? {};
+    const nextMax = Number(next.max);
+    if (!previous || !Number.isFinite(nextMax)) continue;
+    const wasFull = previous.value == null || (previous.max != null && previous.value === previous.max);
+    const maximumChanged = previous.max == null || previous.max !== nextMax;
+    if (!wasFull || !maximumChanged || updateIncludesPath(change, `system.${key}.value`)) continue;
+    const target = Math.max(0, nextMax);
+    if (n(next.value) !== target) updates[`system.${key}.value`] = target;
+  }
+  return updates;
+}
+
+async function reconcileFullResources(actor, before, change = {}) {
+  if (!isCharacter(actor) || !game.user?.isGM || RESOURCE_RECONCILIATION_GUARD.has(actor.uuid)) return;
+  const updates = fullResourceSyncUpdates(actor, before, change);
+  if (!Object.keys(updates).length) return;
+  RESOURCE_RECONCILIATION_GUARD.add(actor.uuid);
+  try {
+    await actor.update(updates, { [MODULE_ID]: { resourceReconciliation: true }, render: false });
+  } catch (error) {
+    console.warn(`${MODULE_ID} | Could not preserve full resources for ${actor.name}.`, error);
+  } finally {
+    RESOURCE_RECONCILIATION_GUARD.delete(actor.uuid);
+  }
+}
+
+async function prepareExistingCharacterActor(actor) {
+  if (!isCharacter(actor)) return;
+  const before = resourceSnapshot(actor);
+  actor.prepareData();
+  await reconcileFullResources(actor, before);
+  for (const app of Object.values(actor.apps ?? {})) app.render(false);
+}
+
+async function settleExistingCharacterActors() {
+  const actors = [...(game.actors ?? [])].filter(isCharacter);
+  for (const actor of actors) await prepareExistingCharacterActor(actor);
+  console.info(`${MODULE_ID} | Re-prepared ${actors.length} character actor${actors.length === 1 ? "" : "s"} after overlay initialization.`);
+}
+
+function installResourceReconciliationHooks() {
+  if (resourceReconciliationHooksInstalled) return;
+  resourceReconciliationHooksInstalled = true;
+  Hooks.on("preUpdateActor", (actor, change, options) => {
+    if (!isCharacter(actor) || options?.[MODULE_ID]?.resourceReconciliation) return;
+    RESOURCE_RECONCILIATION_SNAPSHOTS.set(actor.uuid, resourceSnapshot(actor));
+  });
+  Hooks.on("updateActor", (actor, change, options) => {
+    if (!isCharacter(actor) || options?.[MODULE_ID]?.resourceReconciliation) return;
+    const before = RESOURCE_RECONCILIATION_SNAPSHOTS.get(actor.uuid);
+    RESOURCE_RECONCILIATION_SNAPSHOTS.delete(actor.uuid);
+    if (!before) return;
+    queueMicrotask(() => reconcileFullResources(actor, before, change));
+  });
+}
+
+function correctApparelQualityBonusEffects(actor, system) {
+  const slots = system?.wornApparelSlots ?? {}, topId = slots.topLayer;
+  const top = topId ? actor.items?.get(topId) : null;
+  if (!top || top.system?.equipmentType !== "apparel") return;
+  const selected = n(actor._calcApparelBonus(top)), qualities = top.system?.qualities ?? [];
+  const has = key => qualities.some(q => q.qualityKey === key);
+  system.aptitudes ??= {}; system.equipmentFlags ??= {};
+  if (has("combat_ready")) {
+    const bonus = Math.ceil(selected / 2);
+    for (const key of ["strikeBuffTotal", "dodgeBuffTotal", "woundBuffTotal"]) system.aptitudes[key] = n(system.aptitudes[key]) + bonus;
+  }
+  if (has("masters_garb")) system.aptitudes.strikeBuffTotal = n(system.aptitudes.strikeBuffTotal) + selected;
+  if (has("assassins_craft")) system.equipmentFlags.assassinsCraft = 2 * selected;
+  if (has("power_enhancement")) system.equipmentFlags.sigTechWoundBonus = 2 * selected;
+}
+
 async function patchActor() {
   const route = foundry.utils.getRoute(`systems/${SYSTEM_ID}/module/documents/actor.mjs`); const { DBUActor } = await import(route);
+  // Extend the native static race tables used by resource and saving-throw
+  // calculations. These assignments intentionally happen after the system
+  // class is imported and are limited to the four module-provided races.
+  DBUActor.RACIAL_LIFE_MODIFIERS = { ...(DBUActor.RACIAL_LIFE_MODIFIERS ?? {}), ...Object.fromEntries(Object.entries(MINION_RACE_DATA).map(([race]) => [race, RACIAL_LIFE_MODIFIERS[race]])) };
+  DBUActor.RACIAL_SAVES = { ...(DBUActor.RACIAL_SAVES ?? {}), ...Object.fromEntries(Object.entries(MINION_RACE_DATA).map(([race, data]) => [race, data.save])) };
+  wrap(DBUActor.prototype, "_calcApparelBonus", function (original, item) {
+    if (item?.system?.equipmentType !== "apparel") return original(item);
+    const baseTier = n(this.system?.baseTier) || 1;
+    const nativeBase = nativeApparelBonus(item, baseTier);
+    const selectedBase = apparelGradeInfo(item).multiplier * baseTier;
+    return n(original(item)) - nativeBase + selectedBase;
+  });
+  wrap(DBUActor.prototype, "_getEquipmentDefenseBonus", function (original) {
+    const result = n(original());
+    const system = this.system ?? {}, topId = system.wornApparelSlots?.topLayer, item = topId ? this.items?.get(topId) : null;
+    if (!item || item.system?.equipmentType !== "apparel" || item.system.apparelCategory !== "armor") return result;
+    return result + n(this._calcApparelBonus(item));
+  });
+  wrap(DBUActor.prototype, "_getEquipmentCombatPenalty", function (original) {
+    let result = n(original());
+    const slots = this.system?.wornApparelSlots ?? {};
+    for (const key of ["topLayer", "middleLayer", "bottomLayer"]) {
+      const itemId = slots[key], item = itemId ? this.items?.get(itemId) : null;
+      if (!item || item.system?.equipmentType !== "apparel" || item.system.apparelCategory !== "weights") continue;
+      if ((item.system.qualities ?? []).some(q => q.qualityKey === "focal")) continue;
+      result += apparelGradeRank(item) - n(this._calcApparelBonus(item));
+    }
+    return Math.max(0, result);
+  });
   wrap(DBUActor.prototype, "_getActiveAura", function (original, system) {
     const activeAura = original(system);
     // Infusion moves the Aura's benefits to an ally. The owner still has the
@@ -2103,6 +2951,17 @@ async function patchActor() {
     // the first prepared sheet has its final maximum Life Points.
     const earlyBonus = (info.base - info.standard) + info.traitBonus;
     system.lifePoints.max = n(system.lifePoints?.max) + (earlyBonus * (n(level) || 1));
+    if (optionalActorState(this).easyGameDifficulty) {
+      // Native DBU has already applied one copy of RLM (including its base
+      // racial value).  Add exactly one further copy here: that doubles only
+      // Racial Life Modifier, including an explicit RLM custom buff, and not
+      // unrelated Maximum Life Point effects.
+      const rlmBuff = n(this._getBuffTotal?.(system, "Racial Life Modifier"));
+      const racialLifeIncrease = (info.total + rlmBuff) * (n(level) || 1);
+      const tenacityIncrease = 2 * n(system.attributes?.te?.score) * (n(level) || 1);
+      system.lifePoints.max = n(system.lifePoints?.max) + racialLifeIncrease + tenacityIncrease;
+      system._twfEasyGameDifficulty = { racialLifeIncrease, tenacityIncrease };
+    }
     system._twfRacialLifeModifier = info;
     const kiInfo = modifyKiInfo(this, system);
     system.kiPool.max = n(system.kiPool?.max) + kiInfo.automatic;
@@ -2114,9 +2973,24 @@ async function patchActor() {
     }
     const strenuous = downtimeBenefits(this).lifePenalty;
     if (strenuous) system.lifePoints.max = Math.max(1, n(system.lifePoints?.max) - Math.floor(n(system.lifePoints?.max) * strenuous));
+    if (optionalActorState(this).injuries) {
+      const injuries = injurySummary(this), reduction = injuries.minor / 10 + injuries.major / 5;
+      system.lifePoints.max = Math.max(1, Math.floor(n(system.lifePoints?.max) * Math.max(0, 1 - reduction)));
+      system.kiPool.max = Math.max(0, Math.floor(n(system.kiPool?.max) * Math.max(0, 1 - reduction)));
+      system._twfInjurySummary = injuries;
+    }
     return result;
   });
   wrap(DBUActor.prototype, "_prepareCharacterData", function (original, system) {
+    if (String(system.race ?? "") === "saibamen") system.baseSize = "small";
+    // Cooking & Hunger race interactions are granted automatically while the
+    // optional ruleset is enabled. They are added to this preparation copy so
+    // the normal Traits/Active Effects displays and passive pipeline see the
+    // published Racial Trait without permanently rewriting actor source data.
+    if (cookingEnabled(this)) {
+      const cookingTrait = cookingRaceTrait(system);
+      if (cookingTrait) system.racialTraits = [...new Set([...(system.racialTraits ?? []), cookingTrait.id])];
+    }
     const downtime = downtimeBenefits(this);
     system._twfDowntimeEntries = downtimeLedger(this).entries;
     // Attribute rewards are permanent benefits of their completed Period
@@ -2126,6 +3000,13 @@ async function patchActor() {
     // correcting or deleting a History entry reverses its exact contribution.
     system._twfDowntimeAttributeBonuses = foundry.utils.deepClone(downtime.attributes);
     for (const [key, amount] of Object.entries(downtime.attributes)) {
+      if (!amount || !system.attributes?.[key]) continue;
+      const cap = 8 + ((n(system.tier) || 1) - 1) * 3 + downtime.scoreLimit;
+      system.attributes[key].score = Math.min(cap, n(system.attributes[key].score) + amount);
+    }
+    const roleAttributes = roleAttributeBenefits(this);
+    system._twfRoleAttributeBonuses = foundry.utils.deepClone(roleAttributes);
+    for (const [key, amount] of Object.entries(roleAttributes)) {
       if (!amount || !system.attributes?.[key]) continue;
       const cap = 8 + ((n(system.tier) || 1) - 1) * 3 + downtime.scoreLimit;
       system.attributes[key].score = Math.min(cap, n(system.attributes[key].score) + amount);
@@ -2141,7 +3022,51 @@ async function patchActor() {
       state.darkVassalBestialTraits = [...selections.map(entry => entry.id), ...current.filter(id => !suppliedIds.has(id))];
       state.bestialTraitConfig = { ...(state.bestialTraitConfig ?? {}), ...Object.fromEntries(selections.map(entry => [entry.id, { option: entry.option ?? null, level: 1 }])) };
     }
+    // Bestial Monster is gained through Dark Evolution, not through a native
+    // Monster Form row. Feed its active, source-scoped selection into DBU's
+    // existing Bestial automation for this preparation cycle only.
+    const darkEvolutionBestial = validRacialBestial(this, system).filter(entry => String(entry.source).startsWith("dark-evolution:") && isActiveShapeshiftBestialSource(system, entry.source));
+    if (darkEvolutionBestial.length) {
+      const meta = system.transformationMeta ?? (system.transformationMeta = {});
+      const state = meta.mutationState ?? (meta.mutationState = {});
+      const current = Array.isArray(state.monsterFormBestialTraits) ? state.monsterFormBestialTraits : [];
+      state.monsterFormBestialTraits = [...current, ...darkEvolutionBestial.map(entry => entry.id)];
+      state.bestialTraitConfig = { ...(state.bestialTraitConfig ?? {}), ...Object.fromEntries(darkEvolutionBestial.map(entry => [entry.id, { option:entry.option ?? null, level:1 }])) };
+    }
+    // Meal benefits are temporary, but are still passed through the native
+    // buff pipeline before it calculates resources, saves, speed and rolls.
+    // This preserves all normal sheet integrations without persisting meal
+    // effects as permanent Custom Buffs.
+    const cookingState = cookingData(this), activeMeal = cookingState.activeMeal;
+    if (!cookingEnabled(this)) {
+      // The module registers Cooking in DBU's shared skill catalog so it can
+      // participate in native rank/prerequisite handling. Temporarily remove
+      // saved Cooking choices from this preparation pass when the optional
+      // ruleset is off; the source data is deliberately left untouched.
+      system.progressionRows = (system.progressionRows ?? []).map(row => {
+        const clone = { ...row };
+        for (let index = 0; index < 6; index++) if (String(clone[`skill${index}`] ?? "").trim().toLowerCase() === "cooking") clone[`skill${index}`] = "";
+        return clone;
+      });
+    } else {
+      // The native actor derives skill ranks solely from Progression rows.
+      // Add a preparation-only row for explicitly granted Cooking ranks so it
+      // receives the normal +2/rank math, prerequisites, and sheet context.
+      const grantedCookingRanks = cookingTraitRanks(system);
+      if (grantedCookingRanks) {
+        system.progressionRows = [...(system.progressionRows ?? []), ...Array.from({ length: grantedCookingRanks }, () => ({ level: 1, perkType: "cooking_optional", skill0: "Cooking", tp: 0, _twfCookingRank: true }))];
+      }
+    }
+    // Normalize legacy/manual rows before the native sheet schema sees them;
+    // older meal overlays were missing the required numeric Custom Buff id.
+    system.customBuffs = effectiveMealBuffs(system, this, optionalActorState(this).cooking ? cookingState : { ...cookingState, activeMeal: null });
+    if (optionalActorState(this).cooking && activeMeal?.ingredients?.length) system._twfActiveMeal = activeMeal;
     const result = original(system);
+    correctApparelQualityBonusEffects(this, system);
+    applyMinionNumericPassives(system);
+    system.aptitudes ??= {};
+    system.aptitudes.apparelDefenseBonus = apparelDefenseContribution(this);
+    system.aptitudes.apparelGradeCombatPenalty = n(system.equipment?.combatPenalty) - n(system.equipment?.layerPenalty);
     // The native system rebuilds Skills from Progression during preparation,
     // so the ledger's extra ranks are deliberately applied after that step.
     for (const [skill, amount] of Object.entries(downtime.skills)) {
@@ -2198,13 +3123,180 @@ async function patchActor() {
       }
     }
     if (uniquePassives.initiative) system.aptitudes.initiative = n(system.aptitudes?.initiative) + uniquePassives.initiative;
+    applyDarkEvolutionMonsterPassives(system);
     applyShapeshiftVehicleStatus(system);
     applyShapeshiftWeaponStatus(system);
+    const cooking = cookingState, hunger = optionalActorState(this).cooking && !cookingNoHunger(this) ? Math.max(0, n(cooking.hunger)) : 0;
+    system._twfCooking = { hunger, activeMeal: cooking.activeMeal ?? null, meals: cooking.meals, ingredients: cooking.ingredients, recipes: cooking.recipes, surgencyMultiplier: 1 };
+    // Cooking's published Hunger rule is -1(bT) Combat Rolls and -1 Stress
+    // Bonus for every stack; it does not change Surgency or Soak.
+    if (hunger) {
+      for (const key of ["strikeBuffTotal", "dodgeBuffTotal", "woundBuffTotal"]) system.aptitudes[key] = n(system.aptitudes?.[key]) - hunger * (n(system.baseTier) || 1);
+      system.aptitudes.stressBonus = n(system.aptitudes?.stressBonus) - hunger;
+    }
+    const activeDetails = cooking.activeMeal ? mealDetails(cooking.activeMeal, this) : null;
+    if (activeDetails?.recipeEligible && activeDetails.recipe?.bonus === "healthyFood") system.lifePoints.max = Math.max(1, n(system.lifePoints?.max) + Math.floor(n(system.lifePoints?.max) / 5));
+    if (activeDetails?.recipeEligible && activeDetails.recipe?.bonus === "runningFood") system.kiPool.max = Math.max(0, n(system.kiPool?.max) + Math.floor(n(system.kiPool?.max) / 5));
     return result;
   });
   console.info(`${MODULE_ID} | Racial Bestial automation bridge applied.`);
 }
 function addTechniqueDiagnostics(root, actor) { const tier = n(actor.system.tier) || 1; for (const card of root.querySelectorAll(".signature-technique-card[data-technique-id]")) { const tech = (actor.system.signatureTechniques ?? []).find(entry => String(entry.id) === card.dataset.techniqueId); if (!tech || card.querySelector(".twf-dbu-wound-sources")) continue; const source = []; const charges = n(tech.baseEnergyCharges) + n(tech.extraEnergyCharges); if (charges) source.push(`Energy Charges: +${charges * tier}d8`); const stacks = actor.system.aptitudes?.superStackWoundDice; if (stacks && ["Physical", "Energy"].includes(tech.foundation)) source.push(`Super Stacks: +${stacks}`); const combat = card.querySelector(".tech-combat-section"); if (source.length && combat) combat.insertAdjacentHTML("beforeend", `<div class="twf-dbu-wound-sources"><i class="fas fa-info-circle"></i> ${source.join(" · ")}</div>`); if (hasMF(tech)) card.querySelector('[data-field="profile"]')?.closest(".tech-row")?.insertAdjacentHTML("beforeend", '<small class="twf-dbu-mf-hint">Magical Flavor uses the selected MF Energy Profile for effects and Ki cost.</small>'); } }
+
+function attachApparelGradeControls(root, actor) {
+  for (const card of root.querySelectorAll(".eq-apparel-card[data-item-id]")) {
+    const item = actor.items?.get(card.dataset.itemId), grid = card.querySelector(".eq-fields-grid");
+    if (!item || !grid) continue;
+    const craftField = [...grid.querySelectorAll(".eq-field")].find(field => field.querySelector('[data-field="system.craftsmanshipGrade"]'));
+    const craftSelect = craftField?.querySelector('select[data-field="system.craftsmanshipGrade"]');
+    const effectiveCraftsmanship = craftsmanshipGrade(item);
+    if (craftSelect && !craftSelect.querySelector('option[value="0"]')) {
+      const novice = document.createElement("option"); novice.value = "0"; novice.textContent = "0 - Novice"; craftSelect.insertBefore(novice, craftSelect.firstElementChild);
+    }
+    if (craftSelect) {
+      craftSelect.value = String(effectiveCraftsmanship);
+      if (!craftSelect.dataset.twfCraftsmanshipBound && actor.isOwner) {
+        craftSelect.dataset.twfCraftsmanshipBound = "true";
+        craftSelect.addEventListener("change", async event => {
+          const value = Math.max(0, Math.min(5, Math.round(n(event.currentTarget.value))));
+          if (value === 0) {
+            event.preventDefault(); event.stopImmediatePropagation();
+            await item.setFlag(MODULE_ID, "craftsmanshipGradeOverride", 0);
+          } else if (item.getFlag?.(MODULE_ID, "craftsmanshipGradeOverride") !== undefined) {
+            await item.unsetFlag(MODULE_ID, "craftsmanshipGradeOverride");
+          }
+        }, { capture: true });
+      }
+    }
+    const craftDC = apparelCraftsmanshipDC(item);
+    const craftHint = `Craft DC: ${craftDC.name} (TN ${craftDC.tn})${item.system.apparelCategory === "standard_clothing" ? " · Standard Clothing −1 category" : ""}`;
+    if (craftField && !craftField.querySelector(".twf-dbu-craft-dc-hint")) {
+      const hint = document.createElement("small"); hint.className = "twf-dbu-craft-dc-hint"; hint.textContent = craftHint; craftField.appendChild(hint);
+    }
+    if (grid.querySelector(".twf-dbu-apparel-grade-field")) continue;
+    const selected = apparelGradeKey(item), maximum = APPAREL_GRADE_ORDER.indexOf(apparelGradeMax(item));
+    const field = document.createElement("div"); field.className = "eq-field twf-dbu-apparel-grade-field";
+    const label = document.createElement("label"); label.textContent = "Apparel Grade"; field.appendChild(label);
+    const select = document.createElement("select"); select.className = "eq-inline-input twf-dbu-apparel-grade"; select.dataset.itemId = item.id; select.disabled = !actor.isOwner;
+    for (const [index, key] of APPAREL_GRADE_ORDER.entries()) {
+      const option = document.createElement("option"), info = APPAREL_GRADES[key];
+      option.value = key; option.textContent = info.name; option.selected = key === selected; option.disabled = index > maximum; select.appendChild(option);
+    }
+    field.appendChild(select);
+    const gradeDC = apparelGradeCraftDC(item), maxInfo = APPAREL_GRADES[apparelGradeMax(item)], hint = document.createElement("small"); hint.className = "twf-dbu-apparel-grade-hint"; hint.textContent = `Bonus: +${apparelGradeInfo(item).multiplier}(bT) · Craft DC: ${gradeDC.name} (TN ${gradeDC.tn}) · Max: ${maxInfo.name}`; field.appendChild(hint);
+    (craftField ?? grid.lastElementChild)?.insertAdjacentElement("afterend", field);
+    if (actor.isOwner) select.addEventListener("change", async event => {
+      const key = event.currentTarget.value;
+      if (!APPAREL_GRADE_ORDER.includes(key) || APPAREL_GRADE_ORDER.indexOf(key) > maximum) return;
+      await item.setFlag(MODULE_ID, "apparelGrade", key);
+    });
+  }
+}
+
+function attachApparelDefenseDisplays(root, actor) {
+  const defense = n(actor.system.aptitudes?.apparelDefenseBonus);
+  const vehicle = actor.system.status?._twfShapeshiftVehicle;
+  const miscGroup = [...root.querySelectorAll(".aptitude-group")].find(group => /Misc Aptitudes/i.test(group.querySelector(".section-header")?.textContent ?? ""));
+  miscGroup?.querySelector(".twf-dbu-apparel-defense-source, .twf-dbu-vehicle-defense-source")?.remove();
+  if (miscGroup && vehicle) {
+    const row = document.createElement("tr"); row.className = "twf-dbu-vehicle-defense-source";
+    const label = document.createElement("td"); label.textContent = "Vehicle Override";
+    const value = document.createElement("td"); value.textContent = String(vehicle.defense);
+    row.append(label, value); miscGroup.querySelector("tbody")?.appendChild(row);
+  } else if (miscGroup && defense) {
+    const row = document.createElement("tr"); row.className = "twf-dbu-apparel-defense-source";
+    const label = document.createElement("td"); label.textContent = "Apparel Defense";
+    const value = document.createElement("td"); value.textContent = signed(defense);
+    row.append(label, value); miscGroup.querySelector("tbody")?.appendChild(row);
+  }
+  const dodge = [...root.querySelectorAll(".combat-rolls-table tbody tr")].find(row => /^Dodge$/i.test(row.querySelector(".cr-name")?.textContent?.trim() ?? ""));
+  dodge?.querySelectorAll(".twf-dbu-apparel-dodge-source, .twf-dbu-vehicle-dodge-source")?.forEach(node => node.remove());
+  const dodgeSource = vehicle ? `Vehicle Override ${vehicle.defense}` : defense ? `Apparel ${signed(defense)}` : "";
+  if (dodge && dodgeSource) for (const cell of [dodge.cells?.[1], dodge.cells?.[3]]) {
+    if (!cell) continue;
+    const source = document.createElement("small"); source.className = vehicle ? "twf-dbu-vehicle-dodge-source" : "twf-dbu-apparel-dodge-source"; source.textContent = dodgeSource; cell.append(" ", source);
+  }
+}
+
+function attachSignatureTPCostDisplay(root, actor) {
+  for (const card of root.querySelectorAll(".signature-technique-card[data-technique-id]")) {
+    const technique = (actor.system.signatureTechniques ?? []).find(entry => String(entry.id) === String(card.dataset.techniqueId));
+    const costValue = [...card.querySelectorAll(".tech-cost-row")]
+      .find(row => /^TP Cost$/i.test(row.querySelector("label")?.textContent?.trim() ?? ""))
+      ?.querySelector(".cost-value");
+    if (!technique || !costValue) continue;
+    const freeTP = Math.max(0, n(technique.freeTP));
+    const beforeFree = Math.max(0, signatureTPUncapped(technique) - favoredTechniqueTPApplied(actor, technique));
+    const paidTP = Math.max(0, beforeFree - freeTP);
+    costValue.textContent = `${paidTP}${freeTP > 0 && beforeFree > paidTP ? ` (${beforeFree})` : ""}`;
+  }
+}
+
+function attachFavoredTechniqueControls(root, app) {
+  const actor = app.actor;
+  for (const card of root.querySelectorAll(".signature-technique-card[data-technique-id]:not(.gained-ability)")) {
+    const technique = (actor.system.signatureTechniques ?? []).find(entry => String(entry.id) === String(card.dataset.techniqueId));
+    if (!technique) continue;
+    const favored = favoredTechniqueDetails(actor, technique);
+    const baseChargeInput = card.querySelector('[data-field="baseEnergyCharges"]');
+    if (favored.active && baseChargeInput) {
+      const row = baseChargeInput.closest(".tech-row");
+      // Keep the automatic charge note at the end of the editable field row so
+      // it cannot be mistaken for the field's label (and remains visible after
+      // the native input control).
+      if (row && !row.querySelector(".twf-dbu-favored-charge-label")) baseChargeInput.insertAdjacentHTML("afterend", ` <small class="twf-dbu-favored-charge-label">Favored +1${talentEnergyChargeBonus(actor, technique) > 1 ? " · Unique Profile +1" : ""}</small>`);
+      const rawChargeValue = () => n((actor.system.signatureTechniques ?? []).find(entry => String(entry.id) === String(technique.id))?.baseEnergyCharges);
+      const automaticChargeBonus = () => talentEnergyChargeBonus(actor, technique);
+      const showFavoredCharge = () => {
+        if (!baseChargeInput.isConnected || document.activeElement === baseChargeInput) return;
+        baseChargeInput.value = rawChargeValue() + automaticChargeBonus();
+        baseChargeInput.classList.remove("twf-dbu-favored-charge-editing");
+        baseChargeInput.title = `Stored Base Energy Charges: ${rawChargeValue()} + automatic Talent Charges: ${automaticChargeBonus()}`;
+      };
+      showFavoredCharge();
+      if (!baseChargeInput.dataset.twfFavoredChargeBound) {
+        baseChargeInput.dataset.twfFavoredChargeBound = "true";
+        baseChargeInput.addEventListener("focus", () => {
+          baseChargeInput.value = rawChargeValue();
+          baseChargeInput.classList.add("twf-dbu-favored-charge-editing");
+          baseChargeInput.title = "Editing stored Base Energy Charges; Favored Technique +1 is temporarily hidden.";
+        });
+        // Let the native delegated change handler receive the stored value;
+        // restore the visual +1 only after its change cycle completes.
+        baseChargeInput.addEventListener("change", () => setTimeout(showFavoredCharge, 0));
+        baseChargeInput.addEventListener("blur", () => setTimeout(showFavoredCharge, 0));
+      }
+      const costs = card.querySelector(".tech-info-right");
+      if (costs && !costs.querySelector(".twf-dbu-favored-technique-cost")) {
+        const freeRow = [...costs.querySelectorAll(".tech-cost-row")].find(entry => /Free TP/i.test(entry.textContent ?? ""));
+        const favoredApplied = favoredTechniqueTPApplied(actor, technique);
+        const markup = `<div class="tech-cost-row twf-dbu-favored-technique-cost" title="Favored TP is applied before Free TP; ${favoredApplied} TP applied for this technique."><label>Fav. TP</label><span class="cost-value">${favored.tpPool} TP</span></div>`;
+        if (freeRow) freeRow.insertAdjacentHTML("afterend", markup); else costs.insertAdjacentHTML("beforeend", markup);
+      }
+    }
+
+    if (!favored.active || !hasUniqueTechniqueProfile(actor.system)) continue;
+    const profileRow = card.querySelector('[data-field="profile"]')?.closest(".tech-row");
+    if (!profileRow || card.querySelector(".twf-dbu-unique-technique-profile-row")) continue;
+    const selected = selectedUniqueTechniqueProfile(actor), options = uniqueTechniqueProfileOptions(technique)
+      .filter(profile => profile !== String(technique.profile ?? ""));
+    const selectOptions = [`<option value="">-- Select additional Profile --</option>`, ...options.map(profile => `<option value="${escapeHTML(profile)}" ${selected.techniqueId === String(technique.id) && selected.profile === profile ? "selected" : ""}>${escapeHTML(profile)}</option>`)].join("");
+    const disabled = actor.isOwner ? "" : "disabled";
+    profileRow.insertAdjacentHTML("afterend", `<div class="tech-row twf-dbu-unique-technique-profile-row"><label>Unique Profile <small>Unique Technique</small></label><select class="tech-input twf-dbu-unique-technique-profile" ${disabled}>${selectOptions}</select></div>`);
+    const select = profileRow.parentElement?.querySelector(".twf-dbu-unique-technique-profile-row .twf-dbu-unique-technique-profile");
+    if (select && actor.isOwner) select.addEventListener("change", async event => {
+      const selections = foundry.utils.deepClone(actor.getFlag(MODULE_ID, "talentSelections") ?? {});
+      selections.uniqueTechniqueProfile = { techniqueId: String(technique.id), profile: event.currentTarget.value };
+      await actor.update({ [`flags.${MODULE_ID}.talentSelections`]: selections });
+    });
+    const unique = uniqueTechniqueDetails(actor, technique);
+    if (unique && !card.querySelector(".twf-dbu-unique-technique-profile-info")) {
+      const costText = unique.ultimate ? "KP increase ignored (Ultimate)" : `+${unique.kpIncrease}(T) KP`;
+      const upgrade = unique.chargeDieUpgrade ? " · Energy Charge dice +1 category" : "";
+      profileRow.parentElement?.querySelector(".twf-dbu-unique-technique-profile-row")?.insertAdjacentHTML("afterend", `<div class="twf-dbu-unique-technique-profile-info"><div><strong>${escapeHTML(unique.profile)}</strong><span>${escapeHTML(unique.profileData?.damageCat ?? "Standard")}</span><span>${escapeHTML(unique.profileData?.range ?? "—")}</span><b>${costText}</b></div><p>${escapeHTML(unique.profileData?.effect ?? "")}${upgrade}</p></div>`);
+    }
+  }
+}
 
 function attachShapeshiftVehicleStatus(root, actor) {
   const vehicle = actor.system.status?._twfShapeshiftVehicle;
@@ -2267,7 +3359,7 @@ async function moveTransformation(actor, index, direction) {
   [transformations[index], transformations[other]] = [transformations[other], transformations[index]];
   const selections = remapTransformationKeyedData(foundry.utils.deepClone(actor.system.transformationOptionSelections ?? {}), index, other), tracking = foundry.utils.deepClone(actor.system.effectTracking ?? {});
   if (tracking.enabledPassives) tracking.enabledPassives = Object.fromEntries(Object.entries(tracking.enabledPassives).map(([key, value]) => [key.replace(/^(twf_transformation_)(\d+)_/, (_match, prefix, old) => `${prefix}${remapTransformationIndex(n(old), index, other)}_`).replace(/^(twf_other_bestial_shapeshift:)(\d+):/, (_match, prefix, old) => `${prefix}${remapTransformationIndex(n(old), index, other)}:`), value]));
-  const bestial = foundry.utils.deepClone(actor.getFlag(MODULE_ID, "racialBestialTraits") ?? []).map(entry => ({ ...entry, source: String(entry.source ?? "").replace(/^shapeshift:(\d+):/, (_match, old) => `shapeshift:${remapTransformationIndex(n(old), index, other)}:`) }));
+  const bestial = foundry.utils.deepClone(actor.getFlag(MODULE_ID, "racialBestialTraits") ?? []).map(entry => ({ ...entry, source: String(entry.source ?? "").replace(/^shapeshift:(\d+):/, (_match, old) => `shapeshift:${remapTransformationIndex(n(old), index, other)}:`).replace(/^dark-evolution:(\d+)$/, (_match, old) => `dark-evolution:${remapTransformationIndex(n(old), index, other)}`) }));
   const balanced = foundry.utils.deepClone(actor.getFlag(MODULE_ID, "balancedEnergySources") ?? {}); for (const source of Object.values(balanced)) { const sourceIndex = Number(source?.transformationIndex); if (Number.isInteger(sourceIndex)) source.transformationIndex = remapTransformationIndex(sourceIndex, index, other); }
   await actor.update({ "system.transformations": transformations, "system.transformationOptionSelections": selections, "system.effectTracking": tracking }); await Promise.all([actor.setFlag(MODULE_ID, "racialBestialTraits", bestial), actor.setFlag(MODULE_ID, "balancedEnergySources", balanced)]);
 }
@@ -2292,6 +3384,65 @@ function attachBasicInfoNameControl(root, actor) {
   const display = [...root.querySelectorAll(".basic-info-table .info-value .info-display")].find(entry => entry.textContent.trim() === actor.name); if (!display || display.classList.contains("twf-dbu-name-input")) return;
   const input = document.createElement("input"); input.type = "text"; input.className = "twf-dbu-name-input"; input.value = actor.name; input.setAttribute("aria-label", "Character name"); display.replaceWith(input);
   if (actor.isOwner) input.addEventListener("change", async event => { const name = event.currentTarget.value.trim(); if (name && name !== actor.name) await actor.update({ name }); }); else input.disabled = true;
+}
+function clampCharacterLevel(value) {
+  const raw = Number(value);
+  if (!Number.isFinite(raw) || raw <= 0) return 1;
+  if (raw >= 31) return 30;
+  return Math.min(30, Math.max(1, Math.round(raw)));
+}
+function tierForCharacterLevel(value) {
+  const level = clampCharacterLevel(value);
+  return level >= 30 ? 7 : Math.floor((level - 1) / 5) + 1;
+}
+function bindCharacterLevelDisplay(display, actor) {
+  if (!display || display.dataset.twfLevelBound) return;
+  display.dataset.twfLevelBound = "true";
+  display.classList.add("twf-dbu-level-display");
+  if (!actor.isOwner) return;
+  display.addEventListener("click", () => {
+    if (display.isConnected === false || display.classList.contains("twf-dbu-level-editing")) return;
+    const input = document.createElement("input");
+    input.type = "number"; input.min = "1"; input.max = "30"; input.step = "1";
+    input.value = String(clampCharacterLevel(actor.system.level));
+    input.className = `twf-dbu-level-input${display.closest(".progression-summary") ? " twf-dbu-progression-level-input" : ""}`; input.setAttribute("aria-label", "Character level");
+    display.classList.add("twf-dbu-level-editing"); display.replaceWith(input); input.focus(); input.select();
+    let finished = false;
+    const restore = value => {
+      const span = document.createElement("span");
+      span.className = display.className.replace(/\btwf-dbu-level-editing\b/g, "");
+      span.dataset.twfLevelDisplay = "true"; span.textContent = String(clampCharacterLevel(value));
+      input.replaceWith(span); bindCharacterLevelDisplay(span, actor);
+    };
+    const finish = async save => {
+      if (finished) return; finished = true; document.removeEventListener("pointerdown", outside, true);
+      const next = clampCharacterLevel(input.value), current = clampCharacterLevel(actor.system.level);
+      if (save && next !== current) await actor.update({ "system.level": next });
+      else if (input.isConnected) restore(save ? next : current);
+    };
+    const outside = event => { if (event.target !== input && !input.contains(event.target)) { input.blur(); finish(true); } };
+    document.addEventListener("pointerdown", outside, true);
+    input.addEventListener("blur", () => finish(true), { once: true });
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") { event.preventDefault(); input.blur(); }
+      else if (event.key === "Escape") { event.preventDefault(); finish(false); }
+    });
+  });
+}
+function attachLevelControls(root, actor) {
+  const level = clampCharacterLevel(actor.system.level), tier = tierForCharacterLevel(level);
+  const table = root.querySelector(".basic-info-table");
+  if (table && !table.querySelector(".twf-dbu-level-row")) {
+    const height = table.querySelector('input[name="system.details.height"]')?.closest("tr");
+    if (height) height.insertAdjacentHTML("afterend", `<tr class="twf-dbu-level-row"><td class="info-label">Level</td><td class="info-value"><span class="twf-dbu-level-display" data-twf-level-display="true">${level}</span></td><td class="info-label">Tier of Play</td><td class="info-value"><span class="twf-dbu-tier-display">${tier}</span></td></tr>`);
+  }
+  for (const display of root.querySelectorAll("[data-twf-level-display], .twf-dbu-level-display")) {
+    display.textContent = String(level); bindCharacterLevelDisplay(display, actor);
+  }
+  const progression = [...root.querySelectorAll(".progression-summary .summary-item")].find(item => /^current level$/i.test(item.querySelector("label")?.textContent?.trim() ?? ""));
+  const summary = progression?.querySelector(".summary-value");
+  if (summary) { summary.dataset.twfLevelDisplay = "true"; summary.textContent = String(level); bindCharacterLevelDisplay(summary, actor); }
+  for (const display of root.querySelectorAll(".twf-dbu-tier-display")) display.textContent = String(tier);
 }
 function attachRacialLifeModifierControl(root, actor) {
   const native = root.querySelector('input[name="system.lifePoints.modify"]'); if (!native || native.dataset.twfRacialLifeBound) return;
@@ -2405,7 +3556,7 @@ function downtimeStudyingCraftControls(entry, slot) {
   return `${downtimeSelect(entry, field, "Craft specialty", CRAFT_SPECIALTIES.map(value => [value, value]), specialty)}${specialty === "Custom" ? downtimeTextInput(entry, customField, "Custom specialty", options[customField] ?? "", "Enter specialty name") : ""}`;
 }
 function downtimeChoiceHTML(actor, entry) {
-  const o = entry.options ?? {}, skills = (CONFIG.DBU?.skillsData ?? []).map(skill => [skill.id, skill.name]), attrs = [["ag", "Agility"], ["fo", "Force"], ["te", "Tenacity"], ["in", "Insight"], ["ma", "Magic"]], transformations = (actor.system.transformations ?? []).map((t, i) => [String(i), t.name || `Transformation ${i + 1}`]);
+  const o = entry.options ?? {}, skills = (CONFIG.DBU?.skillsData ?? []).filter(skill => skill.id !== "cooking" || cookingEnabled(actor)).map(skill => [skill.id, skill.name]), attrs = [["ag", "Agility"], ["fo", "Force"], ["te", "Tenacity"], ["in", "Insight"], ["ma", "Magic"]], transformations = (actor.system.transformations ?? []).map((t, i) => [String(i), t.name || `Transformation ${i + 1}`]);
   let controls = "";
   if (entry.activity === "basicTraining") controls = `${downtimeSelect(entry, "attribute1", "Attribute Point 1", attrs, o.attribute1)}${downtimeSelect(entry, "attribute2", "Attribute Point 2", attrs, o.attribute2)}`;
   if (entry.activity === "resting") controls = downtimeSelect(entry, "skill", "Personality Skill", skills.filter(([id]) => (CONFIG.DBU?.skillsData ?? []).find(skill => skill.id === id)?.attribute === "pe"), o.skill);
@@ -2461,8 +3612,8 @@ function attachDowntimeRewards(root, app) {
 // entry. That keeps the selection visible and editable after the period ends,
 // instead of treating the temporary current-period panel as the source of
 // truth.
-function attachDowntimeHistoryChoices(root, app) {
-  const actor = app.actor, history = root.querySelector(".dt-history-section");
+function attachDowntimeHistoryChoices(root, actor) {
+  const history = root.querySelector(".dt-history-section");
   if (!history || history.dataset.twfHistoryChoicesBound) return;
   const state = downtimeLedger(actor), cards = [...history.querySelectorAll(".dt-history-entry")];
   cards.forEach((card, historyIndex) => {
@@ -2524,7 +3675,477 @@ function attachDowntimeUseAgain(root, app) {
   root.querySelectorAll(".twf-dbu-dt-use-again").forEach(button => button.addEventListener("click", event => app._onDtUseActivity(event)));
 }
 
-Hooks.on("renderActorSheet", (app, html) => { if (!isCharacter(app.actor)) return; const root = element(html); if (!root) return; attachDeleteConfirmations(root); attachUnificationFusion(root, app.actor); attachExtraEffectGroups(root, app.actor); applyActiveEffectState(root, app.actor); attachManifestedStackControls(root, app.actor); attachSheetAppearance(root, app.actor); });
+// ----- Optional DBU rules: Environment, Injuries, Cooking and Roles ------
+// These rules intentionally live in module flags rather than mutating the
+// system schema.  That keeps them portable across DBU-MRR-OLD updates and
+// makes every optional rule reversible from the UI.
+const OPTIONAL_RULE_DEFAULTS = Object.freeze({
+  gravity: { enabled: false, degree: 0, automaticChecks: true, chatCards: true },
+  tension: { enabled: false, mode: "manual", current: 0, maximum: 20, automaticRound: true },
+  roles: { enabled: true }, injuries: { enabled: true }, cooking: { enabled: true }
+});
+function canManageDBUEnvironment() { const assistantRole = globalThis.CONST?.USER_ROLES?.ASSISTANT ?? 2; return !!game.user && (game.user.isGM || n(game.user.role) >= assistantRole); }
+function optionalEnvironment() { const stored = game.settings?.get?.(MODULE_ID, "environment") ?? {}; return foundry.utils.mergeObject(foundry.utils.deepClone(OPTIONAL_RULE_DEFAULTS), stored, { inplace: false }); }
+async function saveOptionalEnvironment(value) { const result = await game.settings.set(MODULE_ID, "environment", value); for (const actor of (game.actors ?? [])) for (const app of Object.values(actor.apps ?? {})) if (app?.rendered) app.render(false); return result; }
+function registerOptionalEnvironmentSetting() { if (game.settings.settings.has(`${MODULE_ID}.environment`)) return; game.settings.register(MODULE_ID, "environment", { name: "DBU Environment State", hint: "Stored by the TWF DBU Fixes environment controls.", scope: "world", config: false, type: Object, default: foundry.utils.deepClone(OPTIONAL_RULE_DEFAULTS), restricted: false }); }
+function optionalActorState(actor) {
+  const value = actor.getFlag(MODULE_ID, "optionalRules") ?? {};
+  // Difficulty adjustments are opt-in so installing an updated module never
+  // silently changes an existing character's maximum resources.
+  return { gravity: value.gravity !== false, tension: value.tension !== false, roles: value.roles !== false, injuries: value.injuries !== false, cooking: value.cooking !== false, easyGameDifficulty: value.easyGameDifficulty === true };
+}
+const GRAVITY_DEGREES = { 0: { label: "Normal", tn: 0, penalty: 0, loss: 0 }, 10: { label: "10×", tn: 8, penalty: 4, loss: 10 }, 20: { label: "20×", tn: 10, penalty: 6, loss: 20 }, 50: { label: "50×", tn: 12, penalty: 8, loss: 50 }, 100: { label: "100×", tn: 15, penalty: 10, loss: 100 }, 300: { label: "300×", tn: 18, penalty: 12, loss: 300 }, 500: { label: "500×", tn: 21, penalty: 14, loss: 500 } };
+const ROLE_CATALOG = [
+  ["billionaire", "Billionaire"], ["elite", "Elite"], ["galactic-patrol", "Galactic Patrol Member"], ["demon-clansman", "Demon Clansman"], ["hermit", "Hermit"], ["ruler", "Ruler"], ["fortuneteller", "Fortuneteller"], ["sage", "Sage"], ["guardian", "Guardian (Divine)"], ["cardinal-kai", "Cardinal Kai (Divine)"], ["kaioshin-disciple", "Kaioshin Disciple (Divine)"], ["kaioshin-attendant", "Kaioshin Attendant (Divine)"], ["kaioshin", "Kaioshin (Divine)"], ["god-of-destruction", "God of Destruction (Divine)"]
+];
+const ROLE_RULES_SUMMARY = Object.freeze({ billionaire: "Monetary Influence: Persuasion, Bluff, and Intimidation Skill Checks +2. 1/Encounter Offer can make an Opponent an Ally; Endless Supply grants up to 2 crafted items after encounters, 30 Dev Points, and 2 Minions.", elite: "Superior Pride: gain 4 Attribute Points (maximum +2 per Attribute) and a 1/Encounter automatic Saving Throw or Steadfast success. Elite Training selects a Unique Ability or Signature Technique of TP 15 or less; Royal Gift grants equipment benefits.", "galactic-patrol": "Determination for Justice: Combat Rolls gain +x(T) against higher-ToP Evil/Pure Evil opponents. Patrol Equipment grants the Galactic Patrol Uniform, an Energy Weapon, Taser, Galactic Receiver, Jetboots, and Extinction Bomb.", "demon-clansman": "Sinister Mutation: gain Demon Points when knocking opponents through Health Thresholds and spend them for +2(bT) Combat Rolls. Enemy of Good: +1d4(bT) Wound against Good/Pure Good and double damage to Vehicles/Bases.", hermit: "Developed Style creates a Fighting Style and True Signature Technique; Super/Ultimate True Signatures gain their listed bonus. Gain Grandmaster Manifested Power. Iconic Gi and Legendary Mentor provide Fighting Style apparel and Student benefits.", ruler: "Reduce gained Downtime by 1 DT. Elite Soldiers grants up to 2 Ascended Minions. Royal Decree allows Command to affect any number of Minions and grants 30 Dev Points for a Base.", fortuneteller: "Future Sight warns an Ally for +4(T) Dodge and grants a Crystal Ball and Precognition. Afterlife Business permits limited communication with and travel to the afterlife.", sage: "Senzu Growth creates Bags of Senzu Beans over time. Sagely Goods grants the Power Pole and allows giving other Characters a Flying Nimbus Special Vehicle.", guardian: "Divine Overseer grants Second Sight, a 30-TP Unique Ability pool, Possession access, and afterlife travel. Potential of the People grants 20 Dev Points for a Base and allows Potential Seeker or Chamber of Power.", "cardinal-kai": "Fist of the Kaio creates an Ultimate Signature Technique (TP 20 or less) with one free Ultimate-only Advantage and grants an Enhancement Power. Galactic Overseer improves Insight Skills and Telepathy access.", "kaioshin-disciple": "Abilities of the Apprentice grants Healing Hands (and Kai Kai for Shinjin) and permits a 1/Round Power Up after successful Parry defense. Next in Line grants Kaioshin Garb and a Special Item.", "kaioshin-attendant": "Abilities of the Apprentice grants Healing Hands (and Kai Kai for Shinjin) and permits a 1/Round Power Up after successful Parry defense. Next in Line grants Kaioshin Garb and a Special Item.", kaioshin: "Universal Overseer halves TP costs of Unique Abilities and Advancements, grants +1d6 Knowledge Skill Checks and +2 all Skill Checks, and binds the Kaioshin to the universe's God of Destruction. Perks of Godhood grants Kaioshin Garb, Kai Kai, Potara, ownership of the Kaioshin Planet, and God Ki.", "god-of-destruction": "Universal Destroyer halves KP costs of Attacking Maneuvers and Unique Abilities after reductions, grants +2(T) Combat Rolls against non-God Ki opponents and +1 Damage Category. Perks of the Destroyer grants Destruction Garb, Hakai, Earring of the Destroyer, 20 Dev Points, God Aura, Ultra Ego, Power of Destruction, and +2 Stress Bonus; Angel Tutor grants the Angel Minion." });
+const REGENERATOR_NAMES = /namekian biology|namekian cells|rubbery body|nanomachine repair|karyon core|regenerative anatomy/i;
+// Structured Cooking optional-rule data. Meals store actual Ingredients so
+// Food Group stacking, Grade, Quality, and Recipe effects stay auditable.
+const FOOD_GROUPS = Object.freeze({ protein: { name: "Protein", effect: "Wound +½ F(bT), rounded up." }, fruitVegetables: { name: "Fruit/Vegetables", effect: "Maximum Life +F per Power Level." }, carbohydrates: { name: "Carbohydrates", effect: "Maximum Ki +F per Power Level." }, dairy: { name: "Dairy", effect: "Soak +½ F(bT), rounded up." }, fatsOilsSweets: { name: "Fats, Oils and Sweets", effect: "Saving Throws +½ F(bT), rounded up." }, beverage: { name: "Beverage", effect: "Surge recovery +F(bT)." } });
+const FOOD_QUALITIES = Object.freeze({ dynamic: "Custom GM-approved effect.", bigPortions: "May be used for 3 Meals.", incrediblyFresh: "F becomes 4 if used within one hour.", versatile: "May substitute for a selected Recipe Food Group.", empowering: "Gain one Power stack next Combat Encounter.", healthRecovery: "Regain 3(bT) Life at each next Combat Round start.", staminaRecovery: "Regain 2(bT) Ki at each next Combat Round start.", extremelySpicy: "Ignore Smouldering; Fire damage received -2(bT).", highAlcohol: "Drunk next encounter; Dodge +2(T).", powerProtein: "Protein only: Might +1(T), Wound +2(T).", deliciousDanger: "Max Life -¼; Combat Rolls +2(T); Stress +1.", fullRecovery: "Immediately recover all Life and Ki; Steadfast +1 next encounter.", awakening: "Gain one Unlocked Potential stack, once." });
+const RECIPE_BONUSES = Object.freeze({ dynamic: "Custom GM-approved effect.", healthy: "Healing Surge Life recovery +1d6(bT).", local: "Selected race treats recipe Ingredients as F+1.", visuallyAppealing: "Corporeal and Morale Saves +1(bT).", simplicity: "All Ingredients F1 or lower: one selected Ingredient is F3.", gourmet: "F3+ Ingredient: three Gourmet stacks.", perfectlyBalanced: "3+ different Food Groups: Stress Bonus +2.", gymFood: "2+ Protein: Might +1(bT), double highest Protein Wound bonus.", healthyFood: "2+ Fruit/Vegetables: Max Life +1/5; Soak +1(bT).", richFood: "2+ Dairy: Wound +1(bT), double highest Dairy Soak bonus.", runningFood: "2+ Carbohydrates: Max Ki +1/5; Speed +2(bT).", decadentFood: "2+ Fats/Oils/Sweets: Maneuver KP -1(bT), double Food Group Save bonus.", refreshingFood: "2+ Beverages: an additional Surge and Surgency +½.", combatFood: "2+ Carbohydrates, Protein, Beverage: Combat Rolls and DR +1(bT)." });
+const COOKING_DIFFICULTIES = Object.freeze([{ name: "Apprentice", tn: 10 }, { name: "Qualified", tn: 14 }, { name: "Expert", tn: 18 }, { name: "Master", tn: 22 }, { name: "Grandmaster", tn: 26 }]);
+const COOKING_SKILL = Object.freeze({ id: "cooking", name: "Cooking", attribute: "sc", ranks: 0 });
+const COOKING_RACE_TRAITS = Object.freeze({
+  saiyan: { id: "twf_cooking_warriors_appetite", name: "Warrior’s Appetite", description: "Your body requires far more food than most in order to create the huge reserves of energy you need for combat.", text: "Double the bonuses gained from the effects of Food Groups. Double the amount of Hunger gained after each Combat Encounter." },
+  namekian: { id: "twf_cooking_one_drink_hold_food", name: "1 Drink, hold the Food", description: "Your body subsists solely on water, creating everything else it needs.", text: "Double the bonuses gained from the Beverage Food Group. You do not gain the bonuses from Food Groups other than the Beverage Food Group, unless your Meal includes at least 1 Ingredient of the Beverage Food Group." },
+  android: { id: "twf_cooking_unnecessary_calories", name: "Unnecessary Calories", description: "You do not require food, only energy, which your body can obtain or generate in other ways.", text: "You do not gain Hunger, even if you are not Unnatural. You do not gain the bonuses from Food Groups other than the Beverage Food Group, unless your Meal includes at least 1 Ingredient of the Beverage Food Group." },
+  bioandroid: { id: "twf_cooking_unnecessary_calories_bio", name: "Unnecessary Calories", description: "You do not require food, only energy, which your body can obtain or generate in other ways.", text: "You do not gain Hunger, even if you are not Unnatural. You do not gain the bonuses from Food Groups other than the Beverage Food Group, unless your Meal includes at least 1 Ingredient of the Beverage Food Group." },
+  majin: { id: "twf_cooking_sugar_rush", name: "Sugar Rush", description: "Your unique anatomy actually functions better when you have a lot of sugary foods.", text: "[Passive] If you haven’t had a Meal since your last Combat Encounter, reduce the amount of Life Points you regain through Surge Maneuvers by 3(bT). [Triggered, 1/Round] If you make or are targeted by an Attacking Maneuver while benefiting from a Meal with 2+ Fats, Oils and Sweets Ingredients, apply your Tier of Power Extra Dice an additional time for that Attacking Maneuver. The triggered combat effect remains manual." }
+});
+const LEFTOVER_PLANNER_TALENT = Object.freeze({ id: "twf_leftover_planner", name: "Leftover Planner", category: "Skill", prerequisites: "2+ Skill Ranks in the Cooking Skill", tpCost: 5, effects: [{ level: 1, activationType: "passive", keyword: "Passive", text: "Each time you make a Meal, gain a Snack Basic Item. Increase the amount of Life and Ki Points regained from the Snack Maneuver by your Skill Bonus for the Cooking Skill." }, { level: 2, activationType: "triggered", keyword: "1/Round", text: "If you haven’t used the Snack Maneuver this Combat Round, you may destroy one Snack Basic Item to use the Snack Maneuver even if you have already used it this Combat Encounter." }] });
+const SNACK_BASIC_ITEM = Object.freeze({ id: "snack", name: "Snack", isTech: false, isSpecial: false, craftDC: "novice", description: "A small prepared snack kept for emergencies.", effects: "Use the Snack Maneuver to regain 1d10(bT) Life and Ki Points, then use the Power Up Maneuver as an Out-of-Sequence Maneuver." });
+function registerCookingSkill() { const dbu = CONFIG.DBU ?? (CONFIG.DBU = {}); dbu.skillsData ??= []; if (!dbu.skillsData.some(skill => skill.id === COOKING_SKILL.id)) dbu.skillsData.push({ ...COOKING_SKILL }); dbu.availableSkills ??= []; if (!dbu.availableSkills.includes(COOKING_SKILL.name)) dbu.availableSkills.push(COOKING_SKILL.name); }
+function cookingRaceKey(system) { const key = String(system?.race ?? "").toLowerCase().replace(/[\s_-]/g, ""); return key.startsWith("bioandroid") ? "bioandroid" : key; }
+function cookingRaceTrait(system) { return COOKING_RACE_TRAITS[cookingRaceKey(system)] ?? null; }
+function cookingNoHunger(actor) { return ["android", "bioandroid"].includes(cookingRaceKey(actor?.system)); }
+function cookingFoodGroupMultiplier(actor, group) { const race = cookingRaceKey(actor?.system); if (race === "saiyan") return 2; if ((race === "namekian") && group === "beverage") return 2; return 1; }
+function cookingPermittedGroups(actor, details) { const groups = Object.keys(details?.groups ?? {}), race = cookingRaceKey(actor?.system); if (["namekian", "android", "bioandroid"].includes(race) && !groups.includes("beverage")) return groups.filter(group => group === "beverage"); return groups; }
+function addCookingRaceTraits() {
+  const dbu = CONFIG.DBU ?? (CONFIG.DBU = {});
+  dbu.racialTraitsCatalog ??= {};
+  for (const [race, trait] of Object.entries(COOKING_RACE_TRAITS)) {
+    // Bio Android is camel-cased by the native catalog; keep the normalized
+    // alias too because actor data can use either spelling across migrations.
+    const keys = race === "bioandroid" ? [race, "bioAndroid"] : [race];
+    for (const key of keys) {
+      const list = dbu.racialTraitsCatalog[key] ?? (dbu.racialTraitsCatalog[key] = []);
+      if (!list.some(entry => entry.id === trait.id)) list.push({ id: trait.id, name: trait.name, race: key, traitCategory: "primary", category: "body", description: trait.description, effects: [{ level: 1, activationType: "passive", keyword: "Passive", usageLimit: null, maxUses: null, text: trait.text }] });
+    }
+  }
+}
+function addCookingTalentAndSnack() {
+  const dbu = CONFIG.DBU ?? (CONFIG.DBU = {});
+  dbu.talentsCatalog ??= [];
+  if (!dbu.talentsCatalog.some(entry => entry.id === LEFTOVER_PLANNER_TALENT.id)) dbu.talentsCatalog.push({ ...foundry.utils.deepClone(LEFTOVER_PLANNER_TALENT), description: "You cook enough food for a small army, ensuring you always have some leftovers.", effects: LEFTOVER_PLANNER_TALENT.effects.map(effect => ({ ...effect, usageLimit: null, maxUses: null })) });
+  // Some system versions expose the category map separately from the flat
+  // catalog. Add the id wherever that map exists, without assuming its shape.
+  for (const key of ["talentCategories", "talentsCategories"]) {
+    const categories = dbu[key];
+    if (!categories) continue;
+    if (Array.isArray(categories)) { const entry = categories.find(value => value?.name === "Skill" || value?.id === "Skill"); if (entry?.talents && !entry.talents.includes(LEFTOVER_PLANNER_TALENT.id)) entry.talents.push(LEFTOVER_PLANNER_TALENT.id); }
+    else if (Array.isArray(categories.Skill) && !categories.Skill.includes(LEFTOVER_PLANNER_TALENT.id)) categories.Skill.push(LEFTOVER_PLANNER_TALENT.id);
+  }
+  dbu.basicItemsCatalog ??= {};
+  dbu.basicItemsCatalog[SNACK_BASIC_ITEM.id] ??= foundry.utils.deepClone(SNACK_BASIC_ITEM);
+  dbu.specialManeuvers ??= {};
+  dbu.specialManeuvers.snack = { id: "snack", name: "Snack Maneuver", maneuverType: "Instant Maneuver", actionCost: "N/A", kpCost: "N/A", usage: "1/Encounter", text: "Regain 1d10(bT) Life and Ki Points, then use the Power Up Maneuver as an Out-of-Sequence Maneuver. Leftover Planner adds your Cooking Skill Bonus to both recovered resources." };
+}
+function cookingEnabled(actor) { return !!actor && optionalActorState(actor).cooking; }
+function cookingTraitRanks(system) { let total = 0; for (const text of activePassiveRuleText(system)) { const value = String(text ?? ""); const direct = value.match(/(?:gain|increase[^.]*by)\s*(\d+)\s+(?:Cooking\s+)?Skill Ranks?\b/i); const alternate = value.match(/gain\s*(\d+)\s+(?:Skill Ranks?\s+in\s+Cooking|Cooking(?:\s+Skill)?\s+Ranks?)\b/i); total += n(direct?.[1] ?? alternate?.[1]); } return total; }
+function cookingDirectSkillBonus(system) { let total = 0; for (const text of activePassiveRuleText(system)) { const match = String(text ?? "").match(/(?:increase|gain)\s+(?:the\s+)?(?:Dice Score of\s+)?(?:your\s+)?Cooking Skill Checks?\s+by\s*(\d+)/i); total += n(match?.[1]); } return total; }
+function cookingNaturalBonus(system) { let total = 0; for (const text of activePassiveRuleText(system)) { const match = String(text ?? "").match(/increase\s+(?:the\s+)?Natural Result of\s+(?:your\s+)?Cooking Skill Checks?\s+by\s*(\d+)/i); total += n(match?.[1]); } return total; }
+function cookingData(actor) { const data = foundry.utils.deepClone(actor.getFlag(MODULE_ID, "cooking") ?? {}); data.hunger = Math.max(0, n(data.hunger)); data.ingredients = Array.isArray(data.ingredients) ? data.ingredients : []; data.meals = Array.isArray(data.meals) ? data.meals : (data.meal ? [data.meal] : []); data.recipes = Array.isArray(data.recipes) ? data.recipes : []; return data; }
+function cookingTrait(actor, pattern) { const catalog = Object.values(CONFIG.DBU?.racialTraitsCatalog ?? {}).flat(); return (actor.system.racialTraits ?? []).some(id => pattern.test(catalog.find(entry => entry.id === id)?.name ?? "")); }
+function cookingRanks(system) { const value = system.skills?.cooking ?? system.skills?.Cooking ?? {}; return Math.max(0, n(value.rank ?? value.ranks ?? value)); }
+function mealDifficulty(count) { return COOKING_DIFFICULTIES[Math.min(COOKING_DIFFICULTIES.length - 1, Math.max(0, count - 1))]; }
+function mealGroupResults(ingredients, recipe, actor) { const result = {}, local = recipe?.bonus === "local" && recipe.localRace && String(recipe.localRace).toLowerCase() === String(actor.system.race ?? "").toLowerCase(); for (const ingredient of ingredients) { if (!FOOD_GROUPS[ingredient.group]) continue; const fresh = ingredient.quality === "incrediblyFresh" && n(ingredient.obtainedAt) && Date.now() - n(ingredient.obtainedAt) <= 3600000; const grade = Math.min(4, Math.max(1, n(ingredient.grade) || 1) + (fresh ? 3 : 0) + (local ? 1 : 0)); (result[ingredient.group] ??= []).push({ ...ingredient, effectiveGrade: grade }); } return Object.fromEntries(Object.entries(result).map(([group, entries]) => [group, { entries, grade: Math.min(4, Math.max(...entries.map(entry => entry.effectiveGrade)) + entries.length - 1) }])); }
+function recipeBonusEligible(bonus, groups, ingredients) { const count = group => groups[group]?.entries.length ?? 0; if (bonus === "simplicity") return ingredients.every(entry => n(entry.grade) <= 1); if (bonus === "gourmet") return ingredients.some(entry => n(entry.grade) >= 3); if (bonus === "perfectlyBalanced") return ingredients.length >= 3 && Object.keys(groups).length >= 3; if (bonus === "gymFood") return count("protein") >= 2; if (bonus === "healthyFood") return count("fruitVegetables") >= 2; if (bonus === "richFood") return count("dairy") >= 2; if (bonus === "runningFood") return count("carbohydrates") >= 2; if (bonus === "decadentFood") return count("fatsOilsSweets") >= 2; if (bonus === "refreshingFood") return count("beverage") >= 2; if (bonus === "combatFood") return count("carbohydrates") >= 2 && count("protein") && count("beverage"); return true; }
+function recipeMatches(recipe, ingredients, actor) { const groups = mealGroupResults(ingredients, recipe, actor), available = Object.values(groups).flatMap(result => result.entries.map(entry => ({ group: entry.group, substitute: entry.substituteGroup }))); for (const required of recipe.groups ?? []) { const index = available.findIndex(entry => entry.group === required || entry.substitute === required); if (index < 0) return false; available.splice(index, 1); } return recipeBonusEligible(recipe.bonus, groups, ingredients); }
+function mealDetails(meal, actor) { const ingredients = meal.ingredients ?? [], recipe = meal.recipe ?? null, groups = mealGroupResults(ingredients, recipe, actor), highestGrade = Math.max(0, ...Object.values(groups).map(result => result.grade)); return { ingredients, groups, highestGrade, recipe, hungerReduction: Math.ceil(ingredients.length / 2), quality: meal.quality ?? "", recipeEligible: recipe ? recipeMatches(recipe, ingredients, actor) : false }; }
+function mealStackKey(meal) { return JSON.stringify({ name: meal.name || "Meal", ingredients: (meal.ingredients ?? []).map(entry => ({ name: entry.name, group: entry.group, grade: n(entry.grade), quality: entry.quality || "", substituteGroup: entry.substituteGroup || "", notes: entry.notes || "" })), recipe: meal.recipe ? { name: meal.recipe.name, groups: meal.recipe.groups, bonus: meal.recipe.bonus, localRace: meal.recipe.localRace || "", notes: meal.recipe.notes || "" } : null, quality: meal.quality || "" }); }
+function addPreparedMeal(data, meal) { const key = mealStackKey(meal), existing = data.meals.find(entry => mealStackKey(entry) === key); if (existing) existing.quantity = Math.max(1, n(existing.quantity) || 1) + Math.max(1, n(meal.quantity) || 1); else data.meals.push({ ...meal, quantity: Math.max(1, n(meal.quantity) || 1) }); }
+function fullMealBuffs(meal, actor) { const source = meal.name || "Meal", note = `Meal: ${source}`, details = mealDetails(meal, actor), multiplier = cookingTrait(actor, /warrior.?s appetite/i) ? 2 : 1, buffs = [], add = (effect, values = {}) => buffs.push({ name: `${source} — ${effect}`, active: true, effect, flat: n(values.flat), bT: n(values.bT), T: n(values.T), notes: note }); for (const [group, data] of Object.entries(details.groups)) { const f = data.grade; if (group === "protein") add("Wound (All)", { bT: Math.ceil(f / 2) * multiplier }); if (group === "fruitVegetables") add("Max Life Points", { flat: f * (n(actor.system.level) || 1) * multiplier }); if (group === "carbohydrates") add("Max Ki Points", { flat: f * (n(actor.system.level) || 1) * multiplier }); if (group === "dairy") add("Soak", { bT: Math.ceil(f / 2) * multiplier }); if (group === "fatsOilsSweets") for (const save of ["Impulsive Save", "Cognitive Save", "Corporeal Save", "Morale Save"]) add(save, { bT: Math.ceil(f / 2) * multiplier }); if (group === "beverage") add("Healing Surge", { bT: f * multiplier }); } if (details.quality === "highAlcohol") add("Dodge", { T: 2 }); if (details.quality === "powerProtein") { add("Might", { T: 1 }); add("Wound (All)", { T: 2 }); } if (details.quality === "deliciousDanger") { add("Max Life Points ±1/4", { flat: -1 }); add("Combat Rolls", { T: 2 }); add("Stress Bonus", { flat: 1 }); } const recipe = details.recipeEligible ? details.recipe : null; if (recipe?.bonus === "visuallyAppealing") { add("Corporeal Save", { bT: 1 }); add("Morale Save", { bT: 1 }); } if (recipe?.bonus === "perfectlyBalanced") add("Stress Bonus", { flat: 2 }); if (recipe?.bonus === "gymFood") { add("Might", { bT: 1 }); if (details.groups.protein) add("Wound (All)", { bT: Math.ceil(details.groups.protein.grade / 2) * multiplier }); } if (recipe?.bonus === "healthyFood") add("Soak", { bT: 1 }); if (recipe?.bonus === "richFood") { add("Wound (All)", { bT: 1 }); if (details.groups.dairy) add("Soak", { bT: Math.ceil(details.groups.dairy.grade / 2) * multiplier }); } if (recipe?.bonus === "runningFood") add("Both Speeds", { bT: 2 }); if (recipe?.bonus === "combatFood") { add("Combat Rolls", { bT: 1 }); add("Damage Reduction", { bT: 1 }); } return buffs; }
+// Apply the Cooking race interactions at the point Food Group buffs are
+// generated. This wrapper keeps the existing meal pipeline and persistence,
+// but filters non-Beverage groups for Namekians/Androids and applies the
+// published Saiyan/Namekian Food Group multipliers only to Food Group effects.
+const legacyFullMealBuffs = fullMealBuffs;
+fullMealBuffs = function cookingRaceAwareMealBuffs(meal, actor) {
+  const source = meal.name || "Meal", note = `Meal: ${source}`, details = mealDetails(meal, actor), allowed = new Set(cookingPermittedGroups(actor, details)), buffs = [];
+  const add = (effect, values = {}) => buffs.push({ name: `${source} — ${effect}`, active: true, effect, flat: n(values.flat), bT: n(values.bT), T: n(values.T), notes: note });
+  for (const [group, data] of Object.entries(details.groups)) {
+    if (!allowed.has(group)) continue;
+    const f = data.grade, multiplier = cookingFoodGroupMultiplier(actor, group);
+    if (group === "protein") add("Wound (All)", { bT: Math.ceil(f / 2) * multiplier });
+    if (group === "fruitVegetables") add("Max Life Points", { flat: f * (n(actor.system.level) || 1) * multiplier });
+    if (group === "carbohydrates") add("Max Ki Points", { flat: f * (n(actor.system.level) || 1) * multiplier });
+    if (group === "dairy") add("Soak", { bT: Math.ceil(f / 2) * multiplier });
+    if (group === "fatsOilsSweets") for (const save of ["Impulsive Save", "Cognitive Save", "Corporeal Save", "Morale Save"]) add(save, { bT: Math.ceil(f / 2) * multiplier });
+    if (group === "beverage") add("Healing Surge", { bT: f * multiplier });
+  }
+  if (details.quality === "highAlcohol") add("Dodge", { T: 2 });
+  if (details.quality === "powerProtein") { add("Might", { T: 1 }); add("Wound (All)", { T: 2 }); }
+  if (details.quality === "deliciousDanger") { add("Max Life Points ±1/4", { flat: -1 }); add("Combat Rolls", { T: 2 }); add("Stress Bonus", { flat: 1 }); }
+  const recipe = details.recipeEligible ? details.recipe : null;
+  if (recipe?.bonus === "visuallyAppealing") { add("Corporeal Save", { bT: 1 }); add("Morale Save", { bT: 1 }); }
+  if (recipe?.bonus === "perfectlyBalanced") add("Stress Bonus", { flat: 2 });
+  if (recipe?.bonus === "gymFood") { add("Might", { bT: 1 }); if (allowed.has("protein") && details.groups.protein) add("Wound (All)", { bT: Math.ceil(details.groups.protein.grade / 2) }); }
+  if (recipe?.bonus === "healthyFood") add("Soak", { bT: 1 });
+  if (recipe?.bonus === "richFood") { add("Wound (All)", { bT: 1 }); if (allowed.has("dairy") && details.groups.dairy) add("Soak", { bT: Math.ceil(details.groups.dairy.grade / 2) }); }
+  if (recipe?.bonus === "runningFood") add("Both Speeds", { bT: 2 });
+  if (recipe?.bonus === "combatFood") { add("Combat Rolls", { bT: 1 }); add("Damage Reduction", { bT: 1 }); }
+  return buffs;
+};
+
+function cookingBuffId(meal, effect, index = 0) {
+  const source = `${meal?.id ?? meal?.name ?? "meal"}|${effect}|${index}`;
+  let hash = 0;
+  for (const char of source) hash = ((hash << 5) - hash + char.charCodeAt(0)) | 0;
+  return 200000000 + (Math.abs(hash) % 700000000);
+}
+// The DBU schema requires an integer id for every Custom Buff. Keep meal
+// effects deterministic so toggles and deletions survive sheet re-prepares.
+const _twfFullMealBuffs = fullMealBuffs;
+fullMealBuffs = function (meal, actor) {
+  return _twfFullMealBuffs(meal, actor).map((buff, index) => ({ ...buff, id: cookingBuffId(meal, buff.effect, index) }));
+};
+function isMealBuff(buff) { return /^Meal:\s*/i.test(String(buff?.notes ?? "")); }
+function effectiveMealBuffs(system, actor, cookingState) {
+  const activeMeal = cookingState?.activeMeal;
+  const source = normalizeCustomBuffs(system.customBuffs ?? []);
+  if (!activeMeal?.ingredients?.length) return source.filter(buff => !isMealBuff(buff));
+  const generated = fullMealBuffs(activeMeal, actor), ids = new Set(generated.map(buff => n(buff.id))), suppressed = new Set((cookingState.suppressedBuffs ?? []).map(value => n(value)));
+  const existing = new Map(source.filter(buff => ids.has(n(buff.id))).map(buff => [n(buff.id), buff]));
+  const retained = source.filter(buff => !isMealBuff(buff) && !ids.has(n(buff.id)));
+  return [...retained, ...generated.filter(buff => !suppressed.has(n(buff.id))).map(buff => ({ ...buff, ...(existing.get(n(buff.id)) ?? {}) }))];
+}
+function cookingOptions(map, selected = "", blank = null) { return `${blank ? `<option value="">${escapeHTML(blank)}</option>` : ""}${Object.entries(map).map(([key, value]) => `<option value="${key}" ${key === selected ? "selected" : ""}>${escapeHTML(value.name ?? key)}</option>`).join("")}`; }
+function cookingHTMLV2(actor) { const data = cookingData(actor), active = data.activeMeal, inventory = data.ingredients.map((ingredient, index) => `<li><b>${escapeHTML(ingredient.name || "Ingredient")}</b> <span>F${n(ingredient.grade) || 1} · ${escapeHTML(FOOD_GROUPS[ingredient.group]?.name ?? "Unknown")}${ingredient.quality ? ` · ${escapeHTML(ingredient.quality)}` : ""} · ${n(ingredient.uses) || 1} use${n(ingredient.uses) === 1 ? "" : "s"}</span><button type="button" data-twf-ingredient-remove="${index}">×</button></li>`).join("") || "<li>No Ingredients stored.</li>"; const recipes = data.recipes.map((recipe, index) => `<li><b>${escapeHTML(recipe.name || "Recipe")}</b> <span>${(recipe.groups ?? []).map(group => escapeHTML(FOOD_GROUPS[group]?.name ?? group)).join(" + ")} → ${escapeHTML(recipe.bonus || "Dynamic")}</span><button type="button" data-twf-recipe-remove="${index}">×</button></li>`).join("") || "<li>No Recipes created.</li>"; const meals = data.meals.map((meal, index) => { const details = mealDetails(meal, actor), groups = Object.entries(details.groups).map(([group, result]) => `${FOOD_GROUPS[group].name} F${result.grade}`).join(" · "), ingredientList = (meal.ingredients ?? []).map(entry => `${entry.name || "Ingredient"} (F${n(entry.grade) || 1}${entry.quality ? `, ${entry.quality}` : ""}${entry.notes ? `, ${entry.notes}` : ""})`).join(" · "); return `<article class="twf-dbu-meal"><header><strong>${escapeHTML(meal.name || "Meal")}</strong><label class="twf-dbu-meal-qty">Qty. <input type="number" min="1" data-twf-meal-qty="${index}" value="${Math.max(1, n(meal.quantity) || 1)}"></label><button type="button" data-twf-meal-eat-v2="${index}">Eat</button><button type="button" data-twf-meal-remove-v2="${index}">×</button></header><div>${escapeHTML(groups || "No Food Group benefit")} · Hunger -${details.hungerReduction}</div><p class="twf-dbu-meal-ingredients">${escapeHTML(ingredientList)}</p><p>${meal.recipe ? `${escapeHTML(meal.recipe.name || "Recipe")}: ${details.recipeEligible ? escapeHTML(RECIPE_BONUSES[meal.recipe.bonus] ?? "Recipe effect") : "requirements not met"}. ` : ""}${meal.quality ? `${escapeHTML(meal.quality)}: ${escapeHTML(FOOD_QUALITIES[meal.quality] ?? "Custom effect")}` : "No Ingredient Quality selected."}</p></article>`; }).join("") || "<p>No prepared Meals.</p>"; return `<section class="twf-dbu-cooking bio-section"><div class="section-header">Cooking & Hunger</div><p class="twf-dbu-cooking-help">After each Combat Encounter, gain 1 Hunger (2 with Warrior’s Appetite; none if Unnatural/Unnecessary Calories). Every Hunger reduces Combat Rolls by 1(bT) and Stress Bonus by 1. A Meal feeds the party, uses its Ingredients whether its Cooking Check succeeds or fails, and grants benefits for the next Combat Encounter only.</p><div class="twf-dbu-cooking-fields"><label>Hunger <input type="number" min="0" data-twf-cooking-field="hunger" value="${n(data.hunger)}"></label><span class="twf-dbu-meal-active">${active ? `Active Meal: ${escapeHTML(active.name || "Meal")}` : "No Meal benefits active"}</span></div><section class="twf-dbu-cooking-subsection"><h4>Ingredient Pantry</h4><ul>${inventory}</ul><button type="button" data-twf-ingredient-add>Add Ingredient</button></section><section class="twf-dbu-cooking-subsection"><h4>Recipes <small>(Cooking Ranks: ${cookingRanks(actor.system)})</small></h4><ul>${recipes}</ul><button type="button" data-twf-recipe-add ${cookingRanks(actor.system) ? "" : "disabled"}>Add Recipe</button></section><section class="twf-dbu-cooking-subsection"><h4>Prepared Meals</h4>${meals}<button type="button" data-twf-cook-meal-v2 ${data.ingredients.length ? "" : "disabled"}>Cook Meal</button></section></section>`; }
+/* Inventory-tab cooking layout.  This later declaration intentionally replaces
+   the compact legacy renderer above while retaining its data and handlers. */
+function cookingHTMLInventoryV2Legacy(actor) {
+  const data = cookingData(actor), active = data.activeMeal;
+  const inventory = data.ingredients.map((ingredient, index) => `<li><b>${escapeHTML(ingredient.name || "Ingredient")}</b> <span>F${n(ingredient.grade) || 1} · ${escapeHTML(FOOD_GROUPS[ingredient.group]?.name ?? "Unknown")}${ingredient.quality ? ` · ${escapeHTML(ingredient.quality)}` : ""} · ${n(ingredient.uses) || 1} use${n(ingredient.uses) === 1 ? "" : "s"}</span><button type="button" data-twf-ingredient-remove="${index}" title="Remove ingredient">×</button></li>`).join("") || "<li>No Ingredients stored.</li>";
+  const recipes = data.recipes.map((recipe, index) => `<li><b>${escapeHTML(recipe.name || "Recipe")}</b> <span>${(recipe.groups ?? []).map(group => escapeHTML(FOOD_GROUPS[group]?.name ?? group)).join(" + ")} → ${escapeHTML(recipe.bonus || "Dynamic")}</span><button type="button" data-twf-recipe-remove="${index}" title="Remove recipe">×</button></li>`).join("") || "<li>No Recipes created.</li>";
+  const meals = data.meals.map((meal, index) => {
+    const details = mealDetails(meal, actor);
+    const groups = Object.entries(details.groups).map(([group, result]) => `${FOOD_GROUPS[group].name} F${result.grade}`).join(" · ");
+    const ingredientList = (meal.ingredients ?? []).map(entry => `${entry.name || "Ingredient"} (F${n(entry.grade) || 1}${entry.quality ? `, ${entry.quality}` : ""}${entry.notes ? `, ${entry.notes}` : ""})`).join(" · ");
+    return `<article class="twf-dbu-meal"><header class="twf-dbu-meal-header"><div class="twf-dbu-meal-title"><strong>${escapeHTML(meal.name || "Meal")}</strong><span>${escapeHTML(groups || "No Food Group benefit")} · Hunger -${details.hungerReduction}</span></div><label class="twf-dbu-meal-qty">Qty. <input type="number" min="1" data-twf-meal-qty="${index}" value="${Math.max(1, n(meal.quantity) || 1)}"></label><button type="button" data-twf-meal-eat-v2="${index}">Eat</button><button type="button" data-twf-meal-remove-v2="${index}" title="Remove meal">×</button></header><div class="twf-dbu-meal-details"><p class="twf-dbu-meal-ingredients">${escapeHTML(ingredientList)}</p><p>${meal.recipe ? `${escapeHTML(meal.recipe.name || "Recipe")}: ${details.recipeEligible ? escapeHTML(RECIPE_BONUSES[meal.recipe.bonus] ?? "Recipe effect") : "requirements not met"}. ` : ""}${meal.quality ? `${escapeHTML(meal.quality)}: ${escapeHTML(FOOD_QUALITIES[meal.quality] ?? "Custom effect")}` : "No Ingredient Quality selected."}</p></div></article>`;
+  }).join("") || "<p>No prepared Meals.</p>";
+  return `<section class="twf-dbu-cooking inventory-cooking-section"><div class="section-header twf-dbu-cooking-main-header"><span>Cooking & Hunger</span></div><p class="twf-dbu-cooking-help">After each Combat Encounter, gain 1 Hunger (2 with Warrior’s Appetite; none if Unnatural/Unnecessary Calories). Every Hunger reduces Combat Rolls by 1(bT) and Stress Bonus by 1. A Meal feeds the party, uses its Ingredients whether its Cooking Check succeeds or fails, and grants benefits for the next Combat Encounter only.</p><div class="twf-dbu-cooking-fields"><label>Hunger <input type="number" min="0" data-twf-cooking-field="hunger" value="${n(data.hunger)}"></label><span class="twf-dbu-meal-active">${active ? `Active Meal: ${escapeHTML(active.name || "Meal")}` : "No Meal benefits active"}</span></div><section class="twf-dbu-cooking-subsection"><header class="twf-dbu-cooking-subheader"><h4>Ingredient Pantry</h4><button type="button" data-twf-ingredient-add>Add Ingredient</button></header><ul>${inventory}</ul></section><section class="twf-dbu-cooking-subsection"><header class="twf-dbu-cooking-subheader"><h4>Recipes <small>(Cooking Ranks: ${cookingRanks(actor.system)})</small></h4><button type="button" data-twf-recipe-add ${cookingRanks(actor.system) ? "" : "disabled"}>Add Recipe</button></header><ul>${recipes}</ul></section><section class="twf-dbu-cooking-subsection"><header class="twf-dbu-cooking-subheader"><h4>Prepared Meals</h4><button type="button" data-twf-cook-meal-v2 ${data.ingredients.length ? "" : "disabled"}>Cook Meal</button></header>${meals}</section></section>`;
+}
+
+function cookingIngredientSummary(ingredient) {
+  const parts = [`Grade F${n(ingredient.grade) || 1}`, FOOD_GROUPS[ingredient.group]?.name || "Unknown group"];
+  if (ingredient.quality) parts.push(`Quality: ${ingredient.quality}${FOOD_QUALITIES[ingredient.quality] ? ` — ${FOOD_QUALITIES[ingredient.quality]}` : ""}`);
+  if (ingredient.substituteGroup) parts.push(`Substitutes: ${FOOD_GROUPS[ingredient.substituteGroup]?.name || ingredient.substituteGroup}`);
+  if (ingredient.notes) parts.push(`Notes: ${ingredient.notes}`);
+  parts.push(`${n(ingredient.uses) || 1} use${n(ingredient.uses) === 1 ? "" : "s"}`);
+  return parts.join(" · ");
+}
+
+function cookingHTMLInventoryV2(actor) {
+  const data = cookingData(actor), active = data.activeMeal;
+  const inventory = data.ingredients.map((ingredient, index) => `<li><b>${escapeHTML(ingredient.name || "Ingredient")}</b><span>${escapeHTML(cookingIngredientSummary(ingredient))}</span><button type="button" data-twf-ingredient-remove="${index}" title="Remove ingredient">×</button></li>`).join("") || "<li>No Ingredients stored.</li>";
+  const recipes = data.recipes.map((recipe, index) => `<li><b>${escapeHTML(recipe.name || "Recipe")}</b><span>${escapeHTML((recipe.groups ?? []).map(group => FOOD_GROUPS[group]?.name ?? group).join(" + "))} → ${escapeHTML(recipe.bonus || "Dynamic")}${recipe.localRace ? ` · Local race: ${escapeHTML(recipe.localRace)}` : ""}${recipe.notes ? ` · Notes: ${escapeHTML(recipe.notes)}` : ""}</span><button type="button" data-twf-recipe-remove="${index}" title="Remove recipe">×</button></li>`).join("") || "<li>No Recipes created.</li>";
+  const meals = data.meals.map((meal, index) => {
+    const details = mealDetails(meal, actor), groups = Object.entries(details.groups).map(([group, result]) => `${FOOD_GROUPS[group].name} F${result.grade}`).join(" · "), ingredientList = (meal.ingredients ?? []).map(entry => `${entry.name || "Ingredient"} (${cookingIngredientSummary(entry)})`).join(" · ");
+    const benefits = `${meal.recipe ? `${meal.recipe.name || "Recipe"}: ${details.recipeEligible ? RECIPE_BONUSES[meal.recipe.bonus] ?? "Recipe effect" : "requirements not met"}. ` : ""}${meal.quality ? `${meal.quality}: ${FOOD_QUALITIES[meal.quality] ?? "Custom effect"}` : "No Ingredient Quality selected."}`;
+    return `<article class="twf-dbu-meal"><header class="twf-dbu-meal-header"><div class="twf-dbu-meal-title"><strong>${escapeHTML(meal.name || "Meal")}</strong><span>${escapeHTML(groups || "No Food Group benefit")} · Hunger -${details.hungerReduction}</span></div><div class="twf-dbu-meal-benefits">${escapeHTML(benefits)}</div><label class="twf-dbu-meal-qty">Qty. <input type="number" min="1" data-twf-meal-qty="${index}" value="${Math.max(1, n(meal.quantity) || 1)}"></label><button type="button" data-twf-meal-eat-v2="${index}">Eat</button><button type="button" data-twf-meal-remove-v2="${index}" title="Remove meal">×</button></header><div class="twf-dbu-meal-details"><p class="twf-dbu-meal-ingredients"><b>Ingredients:</b> ${escapeHTML(ingredientList || "None")}</p></div></article>`;
+  }).join("") || "<p>No prepared Meals.</p>";
+  return `<section class="twf-dbu-cooking inventory-cooking-section"><div class="section-header twf-dbu-cooking-main-header"><span>Cooking & Hunger</span></div><p class="twf-dbu-cooking-help">After each Combat Encounter, gain 1 Hunger (2 with Warrior’s Appetite; none if Unnatural/Unnecessary Calories). Every Hunger reduces Combat Rolls by 1(bT) and Stress Bonus by 1. A Meal feeds the party, uses its Ingredients whether its Cooking Check succeeds or fails, and grants benefits for the next Combat Encounter only.</p><div class="twf-dbu-cooking-fields"><label>Hunger <input type="number" min="0" data-twf-cooking-field="hunger" value="${n(data.hunger)}"></label><span class="twf-dbu-meal-active">${active ? `Active Meal: ${escapeHTML(active.name || "Meal")}` : "No Meal benefits active"}</span></div><section class="twf-dbu-cooking-subsection"><header class="twf-dbu-cooking-subheader"><h4>Ingredient Pantry</h4><button type="button" data-twf-ingredient-add>Add Ingredient</button></header><ul>${inventory}</ul></section><section class="twf-dbu-cooking-subsection"><header class="twf-dbu-cooking-subheader"><h4>Recipes <small>(Cooking Ranks: ${cookingRanks(actor.system)})</small></h4><button type="button" data-twf-recipe-add ${cookingRanks(actor.system) ? "" : "disabled"}>Add Recipe</button></header><ul>${recipes}</ul></section><section class="twf-dbu-cooking-subsection"><header class="twf-dbu-cooking-subheader"><h4>Prepared Meals</h4><button type="button" data-twf-cook-meal-v2 ${data.ingredients.length ? "" : "disabled"}>Cook Meal</button></header>${meals}</section></section>`;
+}
+
+// Androids and Bio Androids never gain Hunger. Keep the full cooking panel
+// available, but remove only the editable Hunger meter from their inventory
+// view so it cannot suggest a resource they do not possess.
+const _twfCookingInventoryRenderer = cookingHTMLInventoryV2;
+cookingHTMLInventoryV2 = function cookingInventoryWithoutAndroidHunger(actor) {
+  const html = _twfCookingInventoryRenderer(actor);
+  if (!cookingNoHunger(actor)) return html;
+  return html.replace(/<label>Hunger\s*<input[^>]*data-twf-cooking-field="hunger"[^>]*><\/label>/i, "");
+};
+const _twfCookingLegacyRenderer = cookingHTMLV2;
+cookingHTMLV2 = function cookingLegacyWithoutAndroidHunger(actor) {
+  const html = _twfCookingLegacyRenderer(actor);
+  return cookingNoHunger(actor) ? html.replace(/<label>Hunger\s*<input[^>]*data-twf-cooking-field="hunger"[^>]*><\/label>/i, "") : html;
+};
+
+function themedDialog(options, dialogOptions = {}) { return new Dialog(options, { classes: ["dbu-old", "twf-dbu-themed-dialog"], ...dialogOptions }).render(true); }
+function ingredientDialog(actor) { const groupOptions = cookingOptions(FOOD_GROUPS), qualityOptions = cookingOptions(Object.fromEntries(Object.entries(FOOD_QUALITIES).map(([key, effect]) => [key, { name: `${key} — ${effect}` }])), "", "No Quality"); themedDialog({ title: "Add Ingredient", content: `<form class="twf-dbu-cooking-dialog"><h3>Ingredient</h3><label>Name <input name="name" value="Ingredient"></label><label>Food Group <select name="group">${groupOptions}</select></label><label>Food Grade (F) <select name="grade"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label><label>Quality <select name="quality">${qualityOptions}</select></label><label>Versatile substitute group <select name="substitute">${cookingOptions(FOOD_GROUPS, "", "None")}</select></label><label>Custom quality notes <textarea name="notes"></textarea></label></form>`, buttons: { cancel: { label: "Cancel" }, save: { label: "Add Ingredient", callback: async html => { const data = cookingData(actor), quality = html.find('[name="quality"]').val(); data.ingredients.push({ id: foundry.utils.randomID(), name: html.find('[name="name"]').val() || "Ingredient", group: html.find('[name="group"]').val(), grade: Math.max(1, Math.min(3, n(html.find('[name="grade"]').val()))), quality, substituteGroup: html.find('[name="substitute"]').val() || "", notes: html.find('[name="notes"]').val(), uses: quality === "bigPortions" ? 3 : 1, obtainedAt: Date.now() }); await actor.setFlag(MODULE_ID, "cooking", data); } } } }, { width: 500 }); }
+function recipeDialog(actor) { const ranks = cookingRanks(actor.system); if (!ranks) return ui.notifications.warn("A Recipe requires at least one Cooking Skill Rank."); const fields = Array.from({ length: ranks }, (_, index) => `<label>Food Group ${index + 1}<select name="group-${index}">${cookingOptions(FOOD_GROUPS, "", "Unused")}</select></label>`).join(""); const bonusOptions = cookingOptions(Object.fromEntries(Object.entries(RECIPE_BONUSES).map(([key, effect]) => [key, { name: `${key} — ${effect}` }]))); themedDialog({ title: "Create Recipe", content: `<form class="twf-dbu-cooking-dialog"><h3>Recipe</h3><label>Name <input name="name" value="Recipe"></label><div class="twf-dbu-cooking-grid">${fields}</div><label>Recipe Bonus <select name="bonus">${bonusOptions}</select></label><label>Local Recipe race <input name="race" placeholder="Only for Local Recipe"></label><label>Notes <textarea name="notes"></textarea></label></form>`, buttons: { cancel: { label: "Cancel" }, save: { label: "Create Recipe", callback: async html => { const data = cookingData(actor), groups = Array.from({ length: ranks }, (_, index) => html.find(`[name="group-${index}"]`).val()).filter(Boolean); if (!groups.length) return ui.notifications.warn("Choose at least one Food Group."); data.recipes.push({ id: foundry.utils.randomID(), name: html.find('[name="name"]').val() || "Recipe", groups, bonus: html.find('[name="bonus"]').val(), localRace: html.find('[name="race"]').val(), notes: html.find('[name="notes"]').val() }); await actor.setFlag(MODULE_ID, "cooking", data); } } } }, { width: 560 }); }
+function cookingSkillBonus(actor) { const system = actor.system, rank = cookingRanks(system), attribute = "sc", score = n(system.attributes?.[attribute]?.score), equipment = n(system.equipmentFlags?.skillBonuses?.cooking), custom = n(actor._getBuffTotal?.(system, "Cooking")), group = n(actor._getBuffTotal?.(system, skillGroupBuffName(attribute))); return Math.floor(score / 2) + rank * 2 + giftedStudentSkillBonus(system) + equipment + custom + group + cookingDirectSkillBonus(system) + skillMiscBonus(actor, "cooking") - activeAuraSkillPenalty(actor); }
+async function rollCookingSkillCard(actor, targetNumber) { const result = await rollSkillAsDBUCard({ actor }, { preventDefault() {}, currentTarget: { dataset: { skill: "cooking" } } }); if (result) ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p class="twf-dbu-cooking-check-result"><b>Cooking Difficulty:</b> ${escapeHTML(targetNumber.name)} (TN ${n(targetNumber.tn)}) — <strong>${n(result.total) >= n(targetNumber.tn) ? "Success" : "Failure"}</strong></p>` }); return result; }
+function hasLeftoverPlanner(actor) { return (actor?.system?.talents ?? []).some(value => String(value) === LEFTOVER_PLANNER_TALENT.id || /leftover planner/i.test(String(value))); }
+async function grantSnackBasicItem(actor) {
+  if (!actor?.isOwner || !hasLeftoverPlanner(actor)) return;
+  try {
+    await actor.createEmbeddedDocuments("Item", [{ name: SNACK_BASIC_ITEM.name, type: "equipment", system: { equipmentType: "basicItem", basicItemKey: SNACK_BASIC_ITEM.id, description: SNACK_BASIC_ITEM.description } }]);
+    ui.notifications.info("Leftover Planner: gained a Snack Basic Item.");
+  } catch (error) {
+    console.error(`${MODULE_ID} | Could not create Snack Basic Item.`, error);
+    ui.notifications.warn("The meal was prepared, but the Snack Basic Item could not be created automatically.");
+  }
+}
+async function useSnackManeuver(actor) {
+  if (!actor?.isOwner) return;
+  const combatId = game.combat?.id ?? null;
+  const usedEncounter = actor.getFlag(MODULE_ID, "snackUsedEncounter");
+  if (combatId && usedEncounter === combatId) return ui.notifications.warn("Snack Maneuver has already been used this Combat Encounter.");
+  const tier = Math.max(1, n(actor.system.tier) || n(actor.system.level) || 1), bonus = hasLeftoverPlanner(actor) ? cookingSkillBonus(actor) : 0;
+  const roll = await new Roll(`${tier}d10`).evaluate();
+  const amount = Math.max(0, n(roll.total) + bonus), life = n(actor.system.lifePoints?.value), lifeMax = n(actor.system.lifePoints?.max), ki = n(actor.system.kiPool?.value), kiMax = n(actor.system.kiPool?.max);
+  const updates = { "system.lifePoints.value": Math.min(lifeMax, life + amount), "system.kiPool.value": Math.min(kiMax, ki + amount) };
+  if (combatId) updates[`flags.${MODULE_ID}.snackUsedEncounter`] = combatId;
+  await actor.update(updates);
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="twf-dbu-snack-card"><header><strong>Snack Maneuver</strong><span>Instant · 1/Encounter</span></header><p>Regain <b>${amount}</b> Life Points and <b>${amount}</b> Ki Points (${roll.total}${bonus ? ` + ${bonus} Cooking Skill Bonus` : ""}). Then use Power Up as an Out-of-Sequence Maneuver.</p></div>` });
+}
+function cookMealDialog(actor) {
+  const data = cookingData(actor);
+  const ingredientChoices = data.ingredients.map((ingredient, index) => `<label class="twf-dbu-cooking-ingredient-choice"><input type="checkbox" name="ingredient" value="${index}"> <b>${escapeHTML(ingredient.name)}</b> · F${n(ingredient.grade)} · ${escapeHTML(FOOD_GROUPS[ingredient.group]?.name ?? "Unknown")}${ingredient.quality ? ` · ${escapeHTML(ingredient.quality)}` : ""}</label>`).join("");
+  const recipeChoices = `<option value="">No Recipe</option>${data.recipes.map((recipe, index) => `<option value="${index}">${escapeHTML(recipe.name)}</option>`).join("")}`;
+  const qualityChoices = `<option value="">No Ingredient Quality</option>${data.ingredients.map((entry, index) => entry.quality ? `<option value="${index}">${escapeHTML(entry.name)} — ${escapeHTML(entry.quality)}</option>` : "").join("")}`;
+  themedDialog({ title: "Cook Meal", content: `<form class="twf-dbu-cooking-dialog"><h3>Prepare a Meal</h3><label>Meal name <input name="name" value="Meal"></label><div class="twf-dbu-cooking-ingredient-list"><b>Ingredients</b>${ingredientChoices}</div><label>Recipe <select name="recipe">${recipeChoices}</select></label><label>One Ingredient Quality <select name="quality">${qualityChoices}</select></label><p class="twf-dbu-cooking-help">The Cooking Skill Check starts at Apprentice (TN 10) for one Ingredient and rises one Difficulty Category per additional Ingredient. Ingredients are used whether the check succeeds or fails.</p></form>`, buttons: { cancel: { label: "Cancel" }, cook: { label: "Make Cooking Check", callback: async html => {
+    const indexes = html.find('[name="ingredient"]:checked').toArray().map(input => n(input.value));
+    if (!indexes.length) return ui.notifications.warn("Select at least one Ingredient.");
+    const ingredients = indexes.map(index => data.ingredients[index]).filter(Boolean), difficulty = mealDifficulty(ingredients.length), recipe = data.recipes[n(html.find('[name="recipe"]').val())] || null, qualityIndex = html.find('[name="quality"]').val(), qualityIngredient = qualityIndex === "" ? null : data.ingredients[n(qualityIndex)];
+    if (qualityIngredient && !ingredients.some(entry => entry.id === qualityIngredient.id)) return ui.notifications.warn("The selected Quality must belong to an Ingredient in this Meal.");
+    const roll = await rollCookingSkillCard(actor, difficulty), success = n(roll?.total) >= difficulty.tn;
+    const used = new Set(ingredients.map(entry => entry.id));
+    data.ingredients = data.ingredients.flatMap(entry => { if (!used.has(entry.id)) return [entry]; const remaining = Math.max(0, n(entry.uses) - 1); return remaining ? [{ ...entry, uses: remaining }] : []; });
+    if (success) {
+      addPreparedMeal(data, { id: foundry.utils.randomID(), name: html.find('[name="name"]').val() || "Meal", ingredients, recipe: recipe ? foundry.utils.deepClone(recipe) : null, quality: qualityIngredient?.quality || "", quantity: 1, createdAt: Date.now() });
+      await grantSnackBasicItem(actor);
+    }
+    await actor.setFlag(MODULE_ID, "cooking", data);
+    if (!success) ui.notifications.warn("The Cooking Check failed; the Ingredients were consumed.");
+  } } } }, { width: 600 });
+}
+async function eatPreparedMeal(actor, index) {
+  const data = cookingData(actor), meal = data.meals[index];
+  if (!meal) return;
+  const details = mealDetails(meal, actor), quantity = Math.max(1, n(meal.quantity) || 1);
+  if (quantity > 1) data.meals[index] = { ...meal, quantity: quantity - 1 };
+  else data.meals.splice(index, 1);
+  data.activeMeal = { ...meal, quantity: 1 };
+  data.suppressedBuffs = [];
+  data.hunger = Math.max(0, n(data.hunger) - details.hungerReduction);
+  // Persist generated effects as ordinary schema-valid Custom Buffs so the
+  // visible Active checkbox and delete button operate normally.
+  await actor.setFlag(MODULE_ID, "cooking", data);
+  const buffs = normalizeCustomBuffs(actor.system.customBuffs ?? []).filter(buff => !isMealBuff(buff));
+  await actor.update({ "system.customBuffs": [...buffs, ...fullMealBuffs(meal, actor)] });
+  if (details.quality === "fullRecovery") await actor.update({ "system.lifePoints.value": n(actor.system.lifePoints?.max), "system.kiPool.value": n(actor.system.kiPool?.max) });
+  ui.notifications.info(`${meal.name || "Meal"} eaten: Hunger reduced by ${details.hungerReduction}; its benefits are active for the next Combat Encounter.`);
+}
+function attachCookingV2(root, actor) { const cookButton = root.querySelector("[data-twf-cook-meal-v2]"); if (!actor.isOwner || cookButton?.dataset.twfCookingBound) return; if (cookButton) cookButton.dataset.twfCookingBound = "true"; cookButton?.addEventListener("click", event => { event.preventDefault(); event.stopImmediatePropagation(); cookMealDialog(actor); }, true); root.querySelector("[data-twf-ingredient-add]")?.addEventListener("click", () => ingredientDialog(actor)); root.querySelector("[data-twf-recipe-add]")?.addEventListener("click", () => recipeDialog(actor)); root.querySelectorAll("[data-twf-ingredient-remove]").forEach(button => button.addEventListener("click", async event => { const data = cookingData(actor); data.ingredients.splice(n(event.currentTarget.dataset.twfIngredientRemove), 1); await actor.setFlag(MODULE_ID, "cooking", data); })); root.querySelectorAll("[data-twf-recipe-remove]").forEach(button => button.addEventListener("click", async event => { const data = cookingData(actor); data.recipes.splice(n(event.currentTarget.dataset.twfRecipeRemove), 1); await actor.setFlag(MODULE_ID, "cooking", data); })); root.querySelectorAll("[data-twf-meal-qty]").forEach(input => input.addEventListener("change", async event => { const data = cookingData(actor), meal = data.meals[n(event.currentTarget.dataset.twfMealQty)]; if (!meal) return; meal.quantity = Math.max(1, n(event.currentTarget.value)); await actor.setFlag(MODULE_ID, "cooking", data); })); root.querySelectorAll("[data-twf-meal-remove-v2]").forEach(button => button.addEventListener("click", async event => { const data = cookingData(actor); data.meals.splice(n(event.currentTarget.dataset.twfMealRemoveV2), 1); await actor.setFlag(MODULE_ID, "cooking", data); })); root.querySelectorAll("[data-twf-meal-eat-v2]").forEach(button => button.addEventListener("click", event => eatPreparedMeal(actor, n(event.currentTarget.dataset.twfMealEatV2)))); }
+function attachCookingSkillUI(root, actor) {
+  const enabled = cookingEnabled(actor);
+  for (const row of root.querySelectorAll('.skills-table tbody tr[data-skill="cooking"]')) {
+    // Native DBU contexts may already emit a Cooking row. It is still the
+    // visible row when the optional rule is enabled; only suppress it when the
+    // character has disabled Cooking & Hunger.
+    row.hidden = !enabled;
+    if (enabled) row.removeAttribute("hidden");
+  }
+  // Progression, Downtime, and trait-driven rank choices all ultimately use
+  // ordinary <select> options. Keep Cooking available only while its optional
+  // ruleset is enabled, without erasing a previously saved choice.
+  for (const option of root.querySelectorAll("select option")) {
+    if (String(option.value).toLowerCase() !== "cooking" && option.textContent.trim().toLowerCase() !== "cooking") continue;
+    option.hidden = !enabled;
+    // Keep a saved Cooking choice serializable if the Optional Rule is
+    // temporarily off; preparation suppresses its mechanical effect instead.
+    option.disabled = false;
+  }
+}
+const COOKING_INGREDIENTS = Object.freeze({ dinosaur: ["Dinosaur Meat", "+2(T) Wound Rolls for the next Combat Encounter."], wasabi: ["Wasabi Root", "+2(T) Surgency for the next Combat Encounter."], carrot: ["Top Quality Carrot", "+1(T) Strike Rolls and +1 Perception Skill Bonus for the next Combat Encounter."], tea: ["Superior Tea Leaves", "+1(T) to all Combat Rolls for the next Combat Encounter."], orange: ["Ajisa Orange", "+1(T) Wound, Surgency, and Soak for the next Combat Encounter."], herb: ["Paradise Herb", "+1(T) Attribute Modifiers and +1 Healing Surge use for the next Combat Encounter."] });
+function mealBuffs(meal) { const source = meal.name || COOKING_INGREDIENTS[meal.ingredient]?.[0] || "Meal", note = `Meal: ${source}`; const map = { dinosaur: [{ effect: "Wound (All)", T: 2 }], wasabi: [{ effect: "Healing Surge", T: 2 }], carrot: [{ effect: "Strike (All)", T: 1 }, { effect: "Perception", flat: 1 }], tea: [{ effect: "Combat Rolls", T: 1 }], orange: [{ effect: "Wound (All)", T: 1 }, { effect: "Healing Surge", T: 1 }, { effect: "Soak", T: 1 }], herb: [{ effect: "Healing Surge", T: 1 }] }; return (map[meal.ingredient] || []).map(buff => ({ name: `${source} — ${buff.effect}`, active: true, flat: n(buff.flat), bT: n(buff.bT), T: n(buff.T), effect: buff.effect, notes: note })); }
+function normalizeCustomBuffs(buffs) { const list = Array.isArray(buffs) ? foundry.utils.deepClone(buffs) : [], used = new Set(), max = list.reduce((highest, buff) => Math.max(highest, Number.isInteger(Number(buff?.id)) ? n(buff.id) : 0), 0); let next = max + 1; return list.map(buff => { const id = Number.isInteger(Number(buff?.id)) && n(buff.id) > 0 && !used.has(n(buff.id)) ? n(buff.id) : next++; used.add(id); return { name: "", active: true, effect: "", flat: 0, bT: 0, T: 0, notes: "", ...buff, id, flat: n(buff?.flat), bT: n(buff?.bT), T: n(buff?.T) }; }); }
+function environmentDialog(section = "all") {
+  if (!canManageDBUEnvironment()) return ui.notifications.warn("Only the GM or Assistant GM can change DBU Environment settings.");
+  const existing = Object.values(ui.windows ?? {}).find(window => window.rendered && window.options?.classes?.includes?.("twf-dbu-environment-window"));
+  if (existing) { existing.bringToTop?.(); return; }
+  const env = optionalEnvironment();
+  const gravityOptions = Object.entries(GRAVITY_DEGREES).map(([key, value]) => `<option value="${key}" ${n(env.gravity.degree) === n(key) ? "selected" : ""}>${value.label}</option>`).join("");
+  const gravityContent = [
+    `<section><h3>Gravity</h3><label><input type="checkbox" name="gravity-enabled" ${env.gravity.enabled ? "checked" : ""}> Heightened Gravity active</label>`,
+    `<label>Degree <select name="gravity-degree">${gravityOptions}</select></label><label><input type="checkbox" name="gravity-auto" ${env.gravity.automaticChecks ? "checked" : ""}> Automatic start-of-round Gravity Checks</label><label><input type="checkbox" name="gravity-chat" ${env.gravity.chatCards ? "checked" : ""}> Post Gravity Check chat cards</label></section>`
+  ].join("");
+  const tensionContent = [
+    `<section><h3>Tension</h3><label><input type="checkbox" name="tension-enabled" ${env.tension.enabled ? "checked" : ""}> Tension rules active</label><label>Enforcement <select name="tension-mode"><option value="manual" ${env.tension.mode === "manual" ? "selected" : ""}>Manual</option><option value="warnings" ${env.tension.mode === "warnings" ? "selected" : ""}>Warnings</option><option value="automated" ${env.tension.mode === "automated" ? "selected" : ""}>Automated</option></select></label>`,
+    `<label>Current Tension <input type="number" name="tension-current" min="0" value="${n(env.tension.current)}"></label><label>Maximum Tension <input type="number" name="tension-maximum" min="0" value="${n(env.tension.maximum)}"></label><label><input type="checkbox" name="tension-round" ${env.tension.automaticRound ? "checked" : ""}> Gain +1 Tension each round</label></section>`
+  ].join("");
+  const content = section === "gravity" ? gravityContent : section === "tension" ? tensionContent : gravityContent + tensionContent;
+  const read = (html, name) => { const root = html?.[0] ?? html; return root?.querySelector?.(`[name="${name}"]`) ?? null; };
+  new Dialog({ title: "DBU Environment", content: `<form class="twf-dbu-environment-dialog">${content}</form>`, buttons: {
+    cancel: { label: "Cancel" },
+    save: { label: "Save", callback: async html => {
+      const gravity = section === "tension" ? env.gravity : { enabled: !!read(html, "gravity-enabled")?.checked, degree: n(read(html, "gravity-degree")?.value), automaticChecks: !!read(html, "gravity-auto")?.checked, chatCards: !!read(html, "gravity-chat")?.checked };
+      const tension = section === "gravity" ? env.tension : { enabled: !!read(html, "tension-enabled")?.checked, mode: read(html, "tension-mode")?.value || "manual", current: Math.max(0, n(read(html, "tension-current")?.value)), maximum: Math.max(0, n(read(html, "tension-maximum")?.value)), automaticRound: !!read(html, "tension-round")?.checked };
+      const next = { gravity, tension, roles: env.roles, injuries: env.injuries, cooking: env.cooking };
+      try { await saveOptionalEnvironment(next); ui.notifications.info("DBU Environment settings saved."); } catch (error) { console.error(`${MODULE_ID} | Environment save failed`, error); ui.notifications.error("DBU Environment could not be saved. The user may not have permission to edit world settings."); }
+    } }
+  } }, { classes: ["dbu-old", "twf-dbu-environment-window"], width: 520 }).render(true);
+}
+function environmentControlsHTML(actor) { const state = optionalActorState(actor), env = optionalEnvironment(), gravity = GRAVITY_DEGREES[n(env.gravity.degree)] ?? GRAVITY_DEGREES[0]; return `<section class="twf-dbu-optional-controls"><header><strong>DBU Optional Rules</strong></header><div><label><input type="checkbox" data-twf-optional="gravity" ${state.gravity ? "checked" : ""}> Gravity ${env.gravity.enabled ? `(${gravity.label})` : "(inactive)"}</label><label><input type="checkbox" data-twf-optional="tension" ${state.tension ? "checked" : ""}> Tension ${env.tension.enabled ? `(${n(env.tension.current)}/${n(env.tension.maximum)})` : "(inactive)"}</label><label><input type="checkbox" data-twf-optional="injuries" ${state.injuries ? "checked" : ""}> Injuries</label><label><input type="checkbox" data-twf-optional="cooking" ${state.cooking ? "checked" : ""}> Cooking</label><label><input type="checkbox" data-twf-optional="roles" ${state.roles ? "checked" : ""}> Roles</label><label title="Double Life Points gained from Racial Life Modifiers and Tenacity only."><input type="checkbox" data-twf-optional="easyGameDifficulty" ${state.easyGameDifficulty ? "checked" : ""}> Easy Game Difficulty</label></div></section>`; }
+function tensionRestrictionList(actor, current) { const restrictions = []; if (current < 4) { restrictions.push("Duel Maneuver requires Tension 4+."); restrictions.push("Doffing Weights requires Tension 4+."); } if (current < 8) restrictions.push("Ultimate Signature Techniques are locked until Tension 8+ (including Super Signatures made Ultimate)." ); const transformations = actor.system.transformations ?? [], catalog = CONFIG.DBU?.transformationsCatalog ?? {}; const tensionTransformation = transformation => { const entry = catalog[transformation.catalogKey], type = String(transformation.transformationType ?? entry?.transformationType ?? "").toLowerCase(), category = String(entry?.category ?? "").toLowerCase(); return type !== "manifested_power" && type !== "temporary_state" && category !== "manifested_power" && category !== "temporary_state"; }; const eligible = transformations.filter(tensionTransformation); for (const transformation of eligible) { const entry = catalog[transformation.catalogKey], requirement = n(String(transformation.tierRequirement ?? entry?.tierRequirement ?? "").match(/\d+/)?.[0]); if (!requirement || current >= requirement * 2) continue; const threshold = requirement * 2; const name = transformation.name || entry?.name || "Transformation"; restrictions.push(transformation.mastered ? `${name}: Mastered, so activation is allowed, but its Attribute Modifier Bonus is halved until Tension ${threshold}+.` : `${name}: Transformation Maneuver requires Tension ${threshold}+.`); } const active = eligible.filter(transformation => transformation.active); if (active.length > 1) { const required = active.reduce((total, transformation) => total + n(String(transformation.tierRequirement ?? catalog[transformation.catalogKey]?.tierRequirement ?? "").match(/\d+/)?.[0]), 0) * 2; if (required > current) restrictions.push(`Using these Transformations together requires Tension ${required}+: ${active.map(transformation => transformation.name || catalog[transformation.catalogKey]?.name || "Transformation").join(" + ")}.`); } return restrictions; }
+function environmentEffectsHTML(actor) { const env = optionalEnvironment(), state = optionalActorState(actor), effects = []; if (env.gravity.enabled && state.gravity && n(env.gravity.degree)) { const gravity = GRAVITY_DEGREES[n(env.gravity.degree)] ?? GRAVITY_DEGREES[0]; effects.push(`<article class="twf-dbu-environment-effect gravity"><strong>Gravity — ${escapeHTML(gravity.label)}</strong><ul><li>Strike, Dodge, and Wound Rolls: <b>-${n(gravity.penalty)}</b></li><li>${env.gravity.automaticChecks ? `Start-of-round Gravity Check: <b>TN ${n(gravity.tn)}</b>` : "Gravity checks: <b>Manual</b>"}</li>${env.gravity.automaticChecks && n(gravity.loss) ? `<li>Failed check: <b>Prone</b> and lose <b>${n(gravity.loss)} Life Points</b></li>` : ""}</ul></article>`); } if (env.tension.enabled && state.tension) { const mode = String(env.tension.mode || "manual"), current = n(env.tension.current), restrictions = tensionRestrictionList(actor, current); effects.push(`<article class="twf-dbu-environment-effect tension"><strong>Tension — ${current}/${n(env.tension.maximum)}</strong><ul><li>Enforcement: <b>${escapeHTML(mode[0].toUpperCase() + mode.slice(1))}</b></li><li>${mode === "automated" ? "Restricted options are blocked with an error." : mode === "warnings" ? "Restricted options remain available with warning notices." : "Restrictions are tracked manually."}</li></ul><div class="twf-dbu-tension-restrictions"><b>Restrictions at this level:</b>${restrictions.length ? `<ul>${restrictions.map(text => `<li>${escapeHTML(text)}</li>`).join("")}</ul>` : "<p class=\"twf-dbu-tension-clear\">None — the listed Tension locks are cleared.</p>"}</div></article>`); } return effects.length ? `<section class="twf-dbu-environment-effects"><header><strong>DBU Environment Effects</strong></header>${effects.join("")}</section>` : ""; }
+function tensionCombatWarningHTML(actor) {
+  const env = optionalEnvironment(), state = optionalActorState(actor);
+  if (!env.tension.enabled || !state.tension || !["warnings", "automated"].includes(String(env.tension.mode))) return "";
+  const restrictions = tensionRestrictionList(actor, n(env.tension.current));
+  if (!restrictions.length) return "";
+  const automated = env.tension.mode === "automated";
+  return `<aside class="twf-dbu-tension-combat-warning ${automated ? "automated" : "warnings"}"><strong><i class="fas fa-exclamation-triangle"></i> ${automated ? "Tension enforcement" : "Tension warning"}</strong><ul>${restrictions.map(text => `<li>${escapeHTML(text)}</li>`).join("")}</ul></aside>`;
+}
+function attachTensionCombatWarning(root, actor) {
+  const host = root.querySelector(".combat-container");
+  if (!host || host.querySelector(".twf-dbu-tension-combat-warning")) return;
+  const markup = tensionCombatWarningHTML(actor);
+  if (markup) host.insertAdjacentHTML("afterbegin", markup);
+}
+function gravityCheckCardHTML(actor, gravity, total, success) {
+  const loss = Math.max(0, n(gravity.loss));
+  const outcome = success ? "SUCCESS — Gravity endured" : `FAILURE — Prone${loss ? ` · -${loss} Life Points` : ""}`;
+  return `<div class="dbu-attack-roll dbu-skill-roll twf-dbu-gravity-roll" data-actor-id="${escapeHTML(actor.id)}"><h3 class="dbu-attack-title"><span class="dbu-card-title-text">${escapeHTML(actor.name)} — Gravity Check</span><span class="dbu-action-count">ENVIRONMENT</span></h3><div class="dbu-card-body"><div class="dbu-attack-meta"><span class="dbu-meta-chip">GRAVITY</span><span class="dbu-meta-chip">${escapeHTML(gravity.label)}</span><span class="dbu-meta-chip">TN ${n(gravity.tn)}</span></div><div class="dbu-roll-row"><span class="dbu-roll-label">CHECK</span><span class="dbu-roll-main"><code class="dbu-roll-formula">1d10</code><span class="dbu-roll-sub">Natural ${total} · TN ${n(gravity.tn)}</span><span class="${success ? "dbu-crit" : "dbu-botch"}">${success ? "SUCCESS" : "FAILURE"}</span></span><span class="dbu-roll-total">${total}</span></div><div class="dbu-attack-buffs"><span class="dbu-attack-buff">${escapeHTML(outcome)}</span></div></div></div>`;
+}
+function attachTensionChatWarning(message, html) {
+  const root = element(html), card = root?.querySelector?.(".dbu-duel-card");
+  if (!card || card.querySelector(".twf-dbu-tension-warning")) return;
+  const actor = game.actors?.get(card.dataset.actorId || message.speaker?.actor);
+  if (!actor) return;
+  const env = optionalEnvironment(), state = optionalActorState(actor);
+  if (env.tension.mode !== "warnings" || !env.tension.enabled || !state.tension || n(env.tension.current) >= 4) return;
+  card.insertAdjacentHTML("afterbegin", `<div class="twf-dbu-tension-warning"><i class="fas fa-exclamation-triangle"></i> Tension Warning: Duel Maneuver requires Tension 4+ (current ${n(env.tension.current)}).</div>`);
+}
+function attachOptionalRuleControls(root, actor) { if (root.querySelector(".twf-dbu-environment-effects")) return; const conditions = root.querySelector(".conditions-section"); if (conditions) conditions.insertAdjacentHTML("beforeend", environmentEffectsHTML(actor)); if (!actor.isOwner || root.querySelector(".twf-dbu-optional-controls")) return; const host = root.querySelector(".main-right"); if (!host) return; host.insertAdjacentHTML("beforeend", environmentControlsHTML(actor)); root.querySelectorAll("[data-twf-optional]").forEach(input => input.addEventListener("change", async event => { const state = foundry.utils.deepClone(optionalActorState(actor)); state[event.currentTarget.dataset.twfOptional] = event.currentTarget.checked; await actor.setFlag(MODULE_ID, "optionalRules", state); })); }
+function actorHasRegenerator(actor) { return [...(actor.system.traits ?? []), ...(actor.system.talents ?? []), ...(actor.system.transformations ?? []), ...(actor.system.uniqueAbilities ?? [])].some(value => REGENERATOR_NAMES.test(typeof value === "string" ? value : value?.name ?? value?.key ?? "")); }
+function injuryRecords(actor) { const value = actor.getFlag(MODULE_ID, "injuries"); return Array.isArray(value) ? value : []; }
+function injurySummary(actor) { const records = injuryRecords(actor), active = records.filter(r => r.enabled !== false), minor = active.filter(r => r.severity === "minor").length, major = active.filter(r => r.severity === "major").length; return { records, minor, major, regenerator: actorHasRegenerator(actor) }; }
+function injuriesHTML(actor) { const summary = injurySummary(actor); return `<section class="twf-dbu-injuries bio-section"><div class="section-header">Injuries</div><p class="twf-dbu-injury-note">${summary.regenerator ? "Regeneration detected: injury damage thresholds are doubled and injuries can recover at encounter end." : "Injury thresholds use the character's maximum Life Points."}</p>${summary.records.map((r, i) => `<div class="twf-dbu-injury-row ${r.enabled === false ? "inactive" : "active"}"><label class="twf-dbu-injury-toggle" title="Toggle injury"><input type="checkbox" data-twf-injury-enabled="${i}" ${r.enabled !== false ? "checked" : ""}><span class="toggle-slider"></span></label><input type="text" class="twf-dbu-injury-name" data-twf-injury-name="${i}" value="${escapeHTML(r.type || "Unspecified")}"><select class="twf-dbu-injury-severity" data-twf-injury-severity="${i}"><option value="minor" ${r.severity === "minor" ? "selected" : ""}>Minor</option><option value="major" ${r.severity === "major" ? "selected" : ""}>Major</option></select><button type="button" data-twf-injury-remove="${i}">×</button></div>`).join("") || "<p>No injuries recorded.</p>"}<button type="button" data-twf-injury-add>Add Injury</button></section>`; }
+function roleChoiceHTML(role, index) { if (role.id !== "elite") return ""; const attrs = [["ag","Agility"],["fo","Force"],["te","Tenacity"],["sc","Scholarship"],["in","Insight"],["ma","Magic"],["pe","Personality"]]; return `<div class="twf-dbu-role-choices"><strong>Superior Pride — distribute 4 Attribute Points (maximum +2 to one Attribute)</strong><div class="twf-dbu-role-attribute-choices">${attrs.map(([key, label]) => `<label>${label}<input type="number" min="0" max="2" step="1" data-twf-role-point="${index}" data-twf-role-attribute="${key}" value="${n(role.attributePoints?.[key])}"></label>`).join("")}</div><small>Elite Training and Royal Gift selections should be recorded in the role notes.</small></div>`; }
+function rolesHTML(actor) { const roles = actor.getFlag(MODULE_ID, "roles") ?? []; return `<section class="twf-dbu-roles bio-section"><div class="section-header">Roles</div>${roles.map((role, i) => `<div class="twf-dbu-role-row"><label class="twf-dbu-injury-toggle" title="Toggle role"><input type="checkbox" data-twf-role-active="${i}" ${role.active !== false ? "checked" : ""}><span class="toggle-slider"></span></label><strong>${escapeHTML(role.name)}</strong><button type="button" data-twf-role-remove="${i}">×</button><p class="twf-dbu-role-rules">${escapeHTML(role.rules || ROLE_RULES_SUMMARY[role.id] || "Role effects are tracked here; apply narrative permissions and choices as appropriate.")}</p>${roleChoiceHTML(role, i)}<p>${escapeHTML(role.notes || "")}</p></div>`).join("") || "<p>No roles selected.</p>"}<button type="button" data-twf-role-add>Add Role</button></section>`; }
+function attachOptionalBioPanels(root, actor) { const notes = root.querySelector(".bio-section.notes"); if (!notes || root.querySelector(".twf-dbu-injuries")) return; notes.insertAdjacentHTML("afterend", `${injuriesHTML(actor)}${rolesHTML(actor)}${cookingHTMLV2(actor)}`); if (!actor.isOwner) return; root.querySelectorAll("[data-twf-injury-enabled]").forEach(input => input.addEventListener("change", async e => { const records = foundry.utils.deepClone(injuryRecords(actor)); records[n(e.currentTarget.dataset.twfInjuryEnabled)].enabled = e.currentTarget.checked; await actor.setFlag(MODULE_ID, "injuries", records); })); root.querySelectorAll("[data-twf-injury-name]").forEach(input => input.addEventListener("change", async e => { const records = foundry.utils.deepClone(injuryRecords(actor)); records[n(e.currentTarget.dataset.twfInjuryName)].type = e.currentTarget.value; await actor.setFlag(MODULE_ID, "injuries", records); })); root.querySelectorAll("[data-twf-injury-severity]").forEach(input => input.addEventListener("change", async e => { const records = foundry.utils.deepClone(injuryRecords(actor)); records[n(e.currentTarget.dataset.twfInjurySeverity)].severity = e.currentTarget.value; await actor.setFlag(MODULE_ID, "injuries", records); })); root.querySelectorAll("[data-twf-injury-remove]").forEach(btn => btn.addEventListener("click", async e => { const records = foundry.utils.deepClone(injuryRecords(actor)); records.splice(n(e.currentTarget.dataset.twfInjuryRemove), 1); await actor.setFlag(MODULE_ID, "injuries", records); })); root.querySelector("[data-twf-injury-add]")?.addEventListener("click", async () => { await actor.setFlag(MODULE_ID, "injuries", [...injuryRecords(actor), { type: "Internal", severity: "minor", enabled: true }]); }); root.querySelectorAll("[data-twf-role-active]").forEach(input => input.addEventListener("change", async e => { const roles = foundry.utils.deepClone(actor.getFlag(MODULE_ID, "roles") ?? []); roles[n(e.currentTarget.dataset.twfRoleActive)].active = e.currentTarget.checked; await actor.setFlag(MODULE_ID, "roles", roles); })); root.querySelectorAll("[data-twf-role-remove]").forEach(btn => btn.addEventListener("click", async e => { const roles = foundry.utils.deepClone(actor.getFlag(MODULE_ID, "roles") ?? []); roles.splice(n(e.currentTarget.dataset.twfRoleRemove), 1); await actor.setFlag(MODULE_ID, "roles", roles); })); root.querySelector("[data-twf-role-add]")?.addEventListener("click", async () => { const choices = ROLE_CATALOG.map(([id, name]) => `<option value="${id}">${name}</option>`).join(""); new Dialog({ title: "Add Role", content: `<select name="role">${choices}</select><label>Details <textarea name="notes"></textarea></label>`, buttons: { cancel: { label: "Cancel" }, add: { label: "Add", callback: async html => { const id = html.find("[name=role]").val(), name = ROLE_CATALOG.find(entry => entry[0] === id)?.[1] || id; await actor.setFlag(MODULE_ID, "roles", [...(actor.getFlag(MODULE_ID, "roles") ?? []), { id, name, active: true, notes: html.find("[name=notes]").val() }]); } } } }).render(true); }); root.querySelectorAll("[data-twf-cooking-field]").forEach(input => input.addEventListener("change", async e => { const data = cookingData(actor); data[e.currentTarget.dataset.twfCookingField] = Math.max(0, n(e.currentTarget.value)); await actor.setFlag(MODULE_ID, "cooking", data); })); }
+function injuryThreshold(actor, damage, calledShot = false) { const max = n(actor.system.lifePoints?.max); const base = n(damage) > max / 3 ? "minor" : null; const lethal = n(damage) > max / 4; const adjusted = n(damage) + (calledShot ? Math.ceil(max / 4) : 0); return { severity: adjusted > max / 2 ? "major" : base, lethal, threshold: actorHasRegenerator(actor) ? max / 3 * 2 : max / 3 }; }
+function injuryButtonsForMessage(message, html) { if (!game.user.targets?.size) return; const root = element(html), card = root?.querySelector?.(".message-content, .chat-card") || root; if (!card || card.querySelector(".twf-dbu-injury-actions")) return; card.insertAdjacentHTML("beforeend", `<div class="twf-dbu-injury-actions"><button type="button" data-twf-injury-roll>Roll Injury</button><button type="button" data-twf-injury-apply>Apply Injury</button></div><small class="twf-dbu-injury-regeneration-note"></small>`); const run = async apply => { const target = [...(game.user.targets ?? [])][0]?.actor; if (!target) return ui.notifications.warn("Target a character before using Injury actions."); const values = await new Promise(resolve => new Dialog({ title: `${apply ? "Apply" : "Roll"} Injury`, content: `<label>Damage dealt <input type="number" name="damage" min="0" value="0"></label><label>Injury Type <select name="type"><option>Eyes</option><option>Ears</option><option>Hand/Arm</option><option>Foot/Leg</option><option>Internal</option><option>Tail</option></select></label><label><input type="checkbox" name="calledShot"> Declared Called Shot</label>`, buttons: { cancel: { label: "Cancel", callback: () => resolve(null) }, continue: { label: apply ? "Apply" : "Roll", callback: html => resolve({ damage: n(html.find('[name="damage"]').val()), type: html.find('[name="type"]').val(), calledShot: !!html.find('[name="calledShot"]')[0]?.checked }) } } }).render(true)); if (!values) return; const result = injuryThreshold(target, values.damage, values.calledShot); if (!result.severity) return ui.notifications.info("This damage does not meet the target's injury threshold."); if (apply) { await target.setFlag(MODULE_ID, "injuries", [...injuryRecords(target), { type: values.type, severity: result.severity, enabled: true, source: "Chat Card" }]); ui.notifications.info(`${target.name} gained a ${result.severity} ${values.type} injury.`); } await ChatMessage.create({ content: `<p><strong>Injury Result:</strong> ${result.severity} ${escapeHTML(values.type)}${actorHasRegenerator(target) ? " (Regenerator: doubled threshold applied)" : ""}</p>`, speaker: ChatMessage.getSpeaker({ actor: target }) }); }; card.querySelector("[data-twf-injury-roll]")?.addEventListener("click", () => run(false)); card.querySelector("[data-twf-injury-apply]")?.addEventListener("click", () => run(true)); }
+
+function attachCookingInventoryPanel(root, actor) {
+  // The legacy Bio injection still exists for compatibility with older sheets;
+  // remove that rendered copy and mount one full-width copy at the bottom of
+  // the native Equipment/Inventory tab instead.
+  root.querySelectorAll('.bio-section.twf-dbu-cooking').forEach(node => node.remove());
+  const host = root.querySelector('.tab[data-tab="equipment"] .equipment-container') || root.querySelector('.equipment-container');
+  if (!host || host.querySelector('.twf-dbu-cooking')) return;
+  host.insertAdjacentHTML('beforeend', cookingHTMLInventoryV2(actor));
+  if (actor.isOwner) host.querySelectorAll('[data-twf-cooking-field]').forEach(input => input.addEventListener('change', async event => {
+    const data = cookingData(actor), key = event.currentTarget.dataset.twfCookingField;
+    data[key] = Math.max(0, n(event.currentTarget.value));
+    await actor.setFlag(MODULE_ID, 'cooking', data);
+  }));
+}
+function attachSnackManeuver(root, actor) {
+  if (!cookingEnabled(actor)) return;
+  for (const select of root.querySelectorAll('.tab[data-tab="combat"] select.action-type, select.action-type')) {
+    if (!select.querySelector('option[value="snack"]')) select.insertAdjacentHTML('beforeend', '<option value="snack">Snack</option>');
+    if (select.dataset.twfSnackBound) continue;
+    select.dataset.twfSnackBound = "true";
+    select.addEventListener('change', event => {
+      if (event.currentTarget.value !== "snack") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      event.currentTarget.value = event.currentTarget.dataset.twfPreviousAction || "instant";
+      useSnackManeuver(actor);
+    }, true);
+    select.dataset.twfPreviousAction = select.value;
+  }
+  const header = root.querySelector('.tab[data-tab="combat"] .combat-panel-tracker > .section-header') || root.querySelector('.combat-panel-tracker > .section-header');
+  if (!header || header.querySelector('[data-twf-snack-maneuver]')) return;
+  header.insertAdjacentHTML('beforeend', '<button type="button" class="twf-dbu-snack-maneuver" data-twf-snack-maneuver title="Regain 1d10(bT) Life and Ki Points, then use Power Up as an Out-of-Sequence Maneuver"><i class="fas fa-cookie-bite"></i> Snack Maneuver</button>');
+  header.querySelector('[data-twf-snack-maneuver]')?.addEventListener('click', event => { event.preventDefault(); useSnackManeuver(actor); });
+}
+
+Hooks.on("renderActorSheet", (app, html) => {
+  if (!isCharacter(app.actor)) return;
+  const root = element(html); if (!root) return;
+  attachOptionalRuleControls(root, app.actor);
+  attachTensionCombatWarning(root, app.actor);
+  attachOptionalBioPanels(root, app.actor);
+  attachCookingInventoryPanel(root, app.actor);
+  attachSnackManeuver(root, app.actor);
+  attachCookingV2(root, app.actor);
+  attachRoleAttributeEffects(root, app.actor);
+  if (app.actor.isOwner && root.querySelector(".twf-dbu-cooking")) {
+    root.querySelectorAll("[data-twf-meal-remove]").forEach(button => button.addEventListener("click", async event => { const data = foundry.utils.deepClone(app.actor.getFlag(MODULE_ID, "cooking") ?? {}), meals = Array.isArray(data.meals) ? data.meals : (data.meal ? [data.meal] : []); meals.splice(n(event.currentTarget.dataset.twfMealRemove), 1); data.meals = meals; delete data.meal; await app.actor.setFlag(MODULE_ID, "cooking", data); }));
+    root.querySelectorAll("[data-twf-meal-eat]").forEach(button => button.addEventListener("click", async event => { const data = app.actor.getFlag(MODULE_ID, "cooking") ?? {}, meals = Array.isArray(data.meals) ? data.meals : (data.meal ? [data.meal] : []), meal = meals[n(event.currentTarget.dataset.twfMealEat)]; if (!meal) return; try { const buffs = normalizeCustomBuffs(app.actor.system.customBuffs), additions = mealBuffs(meal), used = new Set(buffs.map(buff => n(buff.id))), nextId = () => { let id = Math.max(0, ...[...used]) + 1; while (used.has(id)) id++; used.add(id); return id; }; await app.actor.update({ "system.customBuffs": [...buffs, ...additions.map(buff => ({ ...buff, id: nextId() }))] }); ui.notifications.info(`${meal.name || "Meal"} eaten; its benefits were added as Custom Buffs & Debuffs.`); } catch (error) { console.error(`${MODULE_ID} | Could not apply meal benefits.`, error); ui.notifications.error("The meal could not be applied. See the browser console for details."); } }));
+    const cookButton = root.querySelector("[data-twf-cook-meal]");
+    if (cookButton && !cookButton.dataset.twfMealOverride) { cookButton.dataset.twfMealOverride = "true"; cookButton.addEventListener("click", event => { event.preventDefault(); event.stopImmediatePropagation(); const options = Object.entries(COOKING_INGREDIENTS).map(([key, value]) => `<option value="${key}">${value[0]} — ${value[1]}</option>`).join(""); new Dialog({ title: "Cook Meal", content: `<label>Meal name <input name="name" value="Meal"></label><label>Special Ingredient <select name="ingredient">${options}</select></label><label>Hunger reduction <select name="reduction"><option value="0">No change</option><option value="1">Reduce 1 stage</option><option value="2">Reduce 2 stages</option><option value="3">Reduce 3 stages</option></select></label><label>Additional notes <textarea name="effect"></textarea></label>`, buttons: { cancel: { label: "Cancel" }, save: { label: "Save Meal", callback: async dialogHTML => { const data = foundry.utils.deepClone(app.actor.getFlag(MODULE_ID, "cooking") ?? {}), meals = Array.isArray(data.meals) ? data.meals : (data.meal ? [data.meal] : []), ingredient = dialogHTML.find("[name=ingredient]").val(), meal = { name: dialogHTML.find("[name=name]").val(), ingredient, effect: dialogHTML.find("[name=effect]").val() || COOKING_INGREDIENTS[ingredient][1], encounterPending: true }; data.meals = [...meals, meal]; data.hunger = Math.max(0, n(data.hunger) - n(dialogHTML.find("[name=reduction]").val())); delete data.meal; await app.actor.setFlag(MODULE_ID, "cooking", data); } } } }).render(true); }, true); }
+    const roleButton = root.querySelector("[data-twf-role-add]");
+    if (roleButton && !roleButton.dataset.twfRoleOverride) { roleButton.dataset.twfRoleOverride = "true"; roleButton.addEventListener("click", event => { event.preventDefault(); event.stopImmediatePropagation(); const choices = ROLE_CATALOG.map(([id, name]) => `<option value="${id}">${name}</option>`).join(""); new Dialog({ title: "Add Role", content: `<select name="role">${choices}</select><div class="twf-dbu-role-preview">${escapeHTML(ROLE_RULES_SUMMARY[ROLE_CATALOG[0]?.[0]] || "")}</div><label>Player notes <textarea name="notes"></textarea></label>`, render: dialogHTML => dialogHTML.find("[name=role]").on("change", change => dialogHTML.find(".twf-dbu-role-preview").text(ROLE_RULES_SUMMARY[change.currentTarget.value] || "")), buttons: { cancel: { label: "Cancel" }, add: { label: "Add Role", callback: async dialogHTML => { const id = dialogHTML.find("[name=role]").val(), name = ROLE_CATALOG.find(entry => entry[0] === id)?.[1] || id; await app.actor.setFlag(MODULE_ID, "roles", [...(app.actor.getFlag(MODULE_ID, "roles") ?? []), { id, name, active: true, notes: dialogHTML.find("[name=notes]").val(), rules: ROLE_RULES_SUMMARY[id] || "" }]); } } } }).render(true); }, true); }
+    root.querySelectorAll("[data-twf-role-point]").forEach(input => input.addEventListener("change", async event => { const roles = foundry.utils.deepClone(app.actor.getFlag(MODULE_ID, "roles") ?? []), index = n(event.currentTarget.dataset.twfRolePoint); roles[index] ??= {}; roles[index].attributePoints ??= {}; roles[index].attributePoints[event.currentTarget.dataset.twfRoleAttribute] = Math.max(0, Math.min(2, n(event.currentTarget.value))); const total = Object.values(roles[index].attributePoints).reduce((sum, value) => sum + n(value), 0); if (total > 4) roles[index].attributePoints[event.currentTarget.dataset.twfRoleAttribute] = Math.max(0, n(roles[index].attributePoints[event.currentTarget.dataset.twfRoleAttribute]) - (total - 4)); await app.actor.setFlag(MODULE_ID, "roles", roles); }));
+  }
+});
+function attachEnvironmentFloat() { if (!canManageDBUEnvironment() || document.querySelector(".twf-dbu-environment-float")) return; const env = optionalEnvironment(), gravityOptions = Object.entries(GRAVITY_DEGREES).map(([key, value]) => `<option value="${key}" ${n(env.gravity.degree) === n(key) ? "selected" : ""}>${value.label}</option>`).join(""); const node = document.createElement("aside"); node.className = "twf-dbu-environment-float"; node.innerHTML = `<button type="button" class="twf-dbu-environment-float-arrow" title="DBU Environment"><i class="fas fa-chevron-right"></i></button><div class="twf-dbu-environment-float-menu"><strong>DBU Environment</strong><fieldset><legend>Gravity</legend><label><input type="checkbox" data-env="gravity-enabled" ${env.gravity.enabled ? "checked" : ""}> Active</label><label>Degree <select data-env="gravity-degree">${gravityOptions}</select></label><label><input type="checkbox" data-env="gravity-auto" ${env.gravity.automaticChecks ? "checked" : ""}> Automatic checks</label><label><input type="checkbox" data-env="gravity-chat" ${env.gravity.chatCards ? "checked" : ""}> Chat cards</label></fieldset><fieldset><legend>Tension</legend><label><input type="checkbox" data-env="tension-enabled" ${env.tension.enabled ? "checked" : ""}> Active</label><label>Mode <select data-env="tension-mode"><option value="manual" ${env.tension.mode === "manual" ? "selected" : ""}>Manual</option><option value="warnings" ${env.tension.mode === "warnings" ? "selected" : ""}>Warnings</option><option value="automated" ${env.tension.mode === "automated" ? "selected" : ""}>Automated</option></select></label><label>Current <input type="number" data-env="tension-current" value="${n(env.tension.current)}"></label><label>Maximum <input type="number" data-env="tension-maximum" value="${n(env.tension.maximum)}"></label><label><input type="checkbox" data-env="tension-round" ${env.tension.automaticRound ? "checked" : ""}> +1 each round</label></fieldset><button type="button" data-env-save>Save Environment</button></div>`; node.querySelector("[data-env-save]")?.addEventListener("click", async () => { const get = name => node.querySelector(`[data-env="${name}"]`), next = { gravity: { enabled: !!get("gravity-enabled")?.checked, degree: n(get("gravity-degree")?.value), automaticChecks: !!get("gravity-auto")?.checked, chatCards: !!get("gravity-chat")?.checked }, tension: { enabled: !!get("tension-enabled")?.checked, mode: get("tension-mode")?.value || "manual", current: Math.max(0, n(get("tension-current")?.value)), maximum: Math.max(0, n(get("tension-maximum")?.value)), automaticRound: !!get("tension-round")?.checked }, roles: env.roles, injuries: env.injuries, cooking: env.cooking }; try { await saveOptionalEnvironment(next); ui.notifications.info("DBU Environment saved."); } catch (error) { console.error(error); ui.notifications.error("DBU Environment could not be saved."); } }); document.body.appendChild(node); }
+Hooks.on("renderSceneControls", () => attachEnvironmentFloat());
+Hooks.once("ready", () => setTimeout(attachEnvironmentFloat, 500));
+Hooks.on("renderChatMessage", (message, html) => { injuryButtonsForMessage(message, html); attachTensionChatWarning(message, html); });
+Hooks.on("renderDialog", (app, html) => { const title = String(app.options?.title || app.title || ""); if (!/Add Role|Cook Meal|Add Ingredient|Create Recipe/i.test(title)) return; const root = element(html), appRoot = element(app.element); root?.classList.add("dbu-old", "twf-dbu-themed-dialog"); appRoot?.classList.add("dbu-old", "twf-dbu-themed-dialog"); });
+function actorIsUnnatural(actor) { if (actor.system?.aptitudes?.abnormalAnatomyUnnatural || actor.system?.unnatural) return true; const catalog = Object.values(CONFIG.DBU?.racialTraitsCatalog ?? {}).flat(); return (actor.system?.racialTraits ?? []).some(id => (catalog.find(entry => entry.id === id)?.effects ?? []).some(effect => /you are unnatural/i.test(effect.text ?? ""))); }
+async function finishCookingEncounter(combat) { const encounterId = combat?.uuid || combat?.id || "combat"; for (const combatant of combat?.combatants ?? []) { const actor = combatant.actor; if (!actor || !isCharacter(actor) || !optionalActorState(actor).cooking) continue; const data = cookingData(actor); if (data.lastHungerEncounter === encounterId) continue; const noHunger = actorIsUnnatural(actor) || cookingTrait(actor, /unnecessary calories/i); const appetite = cookingTrait(actor, /warrior.?s appetite/i) ? 2 : 1; data.hunger = Math.max(0, n(data.hunger) + (noHunger ? 0 : appetite)); data.lastHungerEncounter = encounterId; delete data.activeMeal; data.suppressedBuffs = []; await actor.update({ "system.customBuffs": normalizeCustomBuffs(actor.system.customBuffs ?? []).filter(buff => !isMealBuff(buff)) }); await actor.setFlag(MODULE_ID, "cooking", data); } }
+// Race interactions are derived from the actor's Race field, not from a
+// persisted racial-trait id. This keeps the optional rule reliable even when
+// a sheet is rebuilt before its native racial Active Effects are prepared.
+finishCookingEncounter = async function cookingRaceAwareEncounterEnd(combat) {
+  const encounterId = combat?.uuid || combat?.id || "combat";
+  for (const combatant of combat?.combatants ?? []) {
+    const actor = combatant.actor;
+    if (!actor || !isCharacter(actor) || !optionalActorState(actor).cooking) continue;
+    const data = cookingData(actor);
+    if (data.lastHungerEncounter === encounterId) continue;
+    const race = cookingRaceKey(actor.system), noHunger = actorIsUnnatural(actor) || ["android", "bioandroid"].includes(race), appetite = race === "saiyan" ? 2 : 1;
+    data.hunger = Math.max(0, n(data.hunger) + (noHunger ? 0 : appetite));
+    data.lastHungerEncounter = encounterId;
+    delete data.activeMeal;
+    data.suppressedBuffs = [];
+    await actor.update({ "system.customBuffs": normalizeCustomBuffs(actor.system.customBuffs ?? []).filter(buff => !isMealBuff(buff)) });
+    await actor.setFlag(MODULE_ID, "cooking", data);
+  }
+};
+Hooks.on("deleteCombat", combat => finishCookingEncounter(combat));
+Hooks.on("updateCombat", async (combat, change) => {
+  if (change.active === false) await finishCookingEncounter(combat);
+  const env = optionalEnvironment();
+  if (!canManageDBUEnvironment() || !env.tension.enabled || !env.tension.automaticRound || !Object.prototype.hasOwnProperty.call(change, "round")) return;
+  const next = { ...env.tension, current: Math.min(n(env.tension.maximum), n(env.tension.current) + 1) };
+  const current = optionalEnvironment(); current.tension = next; await saveOptionalEnvironment(current);
+  if (next.current) ChatMessage.create({ content: `<p><strong>DBU Tension:</strong> ${next.current}/${next.maximum}</p>` });
+});
+Hooks.on("combatRound", async combat => {
+  const env = optionalEnvironment(); if (!canManageDBUEnvironment() || !env.gravity.enabled || !env.gravity.automaticChecks || !n(env.gravity.degree)) return;
+  const gravity = GRAVITY_DEGREES[n(env.gravity.degree)] ?? GRAVITY_DEGREES[0];
+  for (const combatant of combat.combatants ?? []) {
+    const actor = combatant.actor;
+    if (!actor || !isCharacter(actor) || !optionalActorState(actor).gravity) continue;
+    const roll = await new Roll("1d10").evaluate();
+    const total = n(roll.total), success = total >= n(gravity.tn), loss = Math.max(0, n(gravity.loss));
+    if (!success) {
+      const conditions = foundry.utils.deepClone(actor.system.conditions ?? []);
+      const prone = conditions.find(condition => condition.id === "prone");
+      if (prone) { prone.active = true; prone.stacks = n(prone.stacks); }
+      else conditions.push({ id: "prone", active: true, stacks: 0 });
+      const update = { "system.conditions": conditions };
+      if (loss) update["system.lifePoints.value"] = Math.max(0, n(actor.system.lifePoints?.value) - loss);
+      await actor.update(update);
+    }
+    if (env.gravity.chatCards) await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: gravityCheckCardHTML(actor, gravity, total, success) });
+  }
+});
+Hooks.on("updateActor", (actor, change) => { if (!isCharacter(actor) || !change?.system) return; const data = actor.getFlag(MODULE_ID, "cooking"); if (data?.meal?.encounterPending && change.system?.downtime) actor.setFlag(MODULE_ID, "cooking", { ...data, meal: null }); });
+
+Hooks.on("renderActorSheet", (app, html) => { if (!isCharacter(app.actor)) return; const root = element(html); if (!root) return; applyGlobalThemeVariables(sheetAppearance(app.actor)); attachDeleteConfirmations(root, app.actor); attachUnificationFusion(root, app.actor); attachExtraEffectGroups(root, app.actor); applyActiveEffectState(root, app.actor); attachManifestedStackControls(root, app.actor); attachSheetCustomizer(root, app.actor); attachSheetAppearanceCustomizer(root, app.actor); });
 
 // ----- Sheet-wide delete confirmation ------------------------------------
 // Capture the click before the DBU sheet's delegated delete handlers, then
@@ -2532,24 +4153,173 @@ Hooks.on("renderActorSheet", (app, html) => { if (!isCharacter(app.actor)) retur
 const DELETE_LABELS = { "delete-trait": "Trait", "delete-villainous-trait": "Villainous Trait", "delete-weakness": "Weakness", "delete-minion-trait": "Minion Trait", "delete-talent": "Talent", "delete-technique": "Signature Technique", "delete-aura": "Aura", "delete-transformation": "Transformation", "delete-unique": "Unique Ability", "delete-progression-row": "Progression Entry", "delete-custom-buff": "Custom Buff or Debuff", "remove-advantage": "Technique Advantage", "remove-disadvantage": "Technique Disadvantage", "remove-aura-advantage": "Aura Advantage", "remove-aura-disadvantage": "Aura Disadvantage", "remove-unique-advancement": "Unique Ability Advancement", "remove-unique-restriction": "Unique Ability Restriction", "remove-quality": "Quality", "remove-item-quality": "Item Quality", "twf-dbu-base-delete": "Base", "twf-dbu-base-quality-delete": "Base Quality", "twf-dbu-bestial-remove": "Bestial Trait" };
 function deletionDescriptor(button) { const action = button.dataset.action || "", classes = String(button.className || ""); if (!/delete|remove/i.test(`${action} ${classes}`) && !button.classList.contains("item-delete")) return null; const key = action || [...button.classList].find(name => /delete|remove/i.test(name)) || ""; const type = DELETE_LABELS[key] || (button.classList.contains("item-delete") ? "Equipment" : key.replace(/^(delete|remove)[-_]?/i, "").replace(/[-_]/g, " ").replace(/\b\w/g, char => char.toUpperCase()) || "Item"); const container = button.closest("[data-item-id], [data-technique-id], [data-aura-id], [data-trans-index], [data-trait-id], [data-base-id], [data-quality-id], .trait-card, .talent-card, .transformation-card, .signature-technique-card, .aura-card, .unique-ability-card, .progression-row") || button.parentElement; const named = container?.querySelector?.(".item-name, .trait-name, .talent-name, .transformation-name, .technique-name, .aura-name, .unique-name, input[name*='name']"); const name = named?.value || named?.textContent?.trim() || ""; return { type, name: name.replace(/\s+/g, " ").slice(0, 120) }; }
 function confirmSheetDeletion({ type, name }) { return new Promise(resolve => { const target = name ? ` <strong>“${escapeHTML(name)}”</strong>` : ""; let settled = false; const finish = value => { if (!settled) { settled = true; resolve(value); } }; new Dialog({ title: `Delete ${type}?`, content: `<div class="twf-dbu-delete-confirm"><p>Are you sure you want to delete this <strong>${escapeHTML(type)}</strong>${target}?</p><p>This cannot be undone.</p></div>`, buttons: { cancel: { label: "Cancel", callback: () => finish(false) }, delete: { label: "Delete", callback: () => finish(true) } }, default: "cancel", close: () => finish(false) }, { classes: ["dbu-old", "twf-dbu-delete-dialog"] }).render(true); }); }
-function attachDeleteConfirmations(root) { if (root.dataset.twfDeleteConfirmationBound) return; root.dataset.twfDeleteConfirmationBound = "true"; root.addEventListener("click", async event => { const button = event.target.closest("button, a"); if (!button || button.dataset.twfDeleteConfirmed === "true") return; const descriptor = deletionDescriptor(button); if (!descriptor) return; event.preventDefault(); event.stopImmediatePropagation(); event.stopPropagation(); if (!await confirmSheetDeletion(descriptor)) return; button.dataset.twfDeleteConfirmed = "true"; button.click(); }, true); }
+async function removeTalentAndProgressionSource(actor, talentId) {
+  const catalogTalent = (CONFIG.DBU?.talentsCatalog ?? []).find(talent => talent.id === talentId);
+  const talentName = String(catalogTalent?.name ?? "");
+  const progressionRows = foundry.utils.deepClone(actor.system.progressionRows ?? []);
+  const sourcedRows = progressionRows.filter(row => talentName && String(row?.talent ?? "") === talentName);
+  if (!sourcedRows.length) return false;
+  // The native sheet rebuilds system.talents from progressionRows on submit.
+  // Clear the source choice at the same time so a confirmed deletion cannot
+  // resurrect the Talent on the next render or sheet close.
+  for (const row of progressionRows) {
+    if (talentName && String(row?.talent ?? "") === talentName) row.talent = "";
+  }
+  const talents = foundry.utils.deepClone(actor.system.talents ?? []).filter(id => id !== talentId);
+  const selections = foundry.utils.deepClone(actor.getFlag(MODULE_ID, "talentSelections") ?? {});
+  if (talentId === "energy_control") delete selections.energyControl;
+  if (talentId === "favored_technique") delete selections.favoredTechnique;
+  if (talentId === "unique_technique") delete selections.uniqueTechniqueProfile;
+  await actor.update({ "system.talents": talents, "system.progressionRows": progressionRows, [`flags.${MODULE_ID}.talentSelections`]: selections });
+  ui.notifications.info(`${talentName || "Talent"} and its progression source were removed.`);
+  return true;
+}
+async function deleteMealBuffDirect(actor, button) {
+  if (!actor || button.dataset.action !== "delete-custom-buff") return false;
+  const row = button.closest("tr[data-buff-index]");
+  const index = n(row?.dataset.buffIndex);
+  const buff = actor.system.customBuffs?.[index];
+  if (!isMealBuff(buff)) return false;
+  const data = cookingData(actor), suppressed = new Set((data.suppressedBuffs ?? []).map(value => n(value)));
+  const id = n(buff.id);
+  suppressed.add(id);
+  data.suppressedBuffs = [...suppressed];
+  await actor.setFlag(MODULE_ID, "cooking", data);
+  const buffs = normalizeCustomBuffs(actor.system.customBuffs ?? []).filter(entry => n(entry.id) !== id);
+  await actor.update({ "system.customBuffs": buffs });
+  return true;
+}
+function attachDeleteConfirmations(root, actor) {
+  if (root.dataset.twfDeleteConfirmationBound) return;
+  root.dataset.twfDeleteConfirmationBound = "true";
+  root.addEventListener("click", async event => {
+    const button = event.target.closest("button, a");
+    if (!button || button.dataset.twfDeleteConfirmed === "true") return;
+    const descriptor = deletionDescriptor(button);
+    if (!descriptor) return;
+    event.preventDefault(); event.stopImmediatePropagation(); event.stopPropagation();
+    if (!await confirmSheetDeletion(descriptor)) return;
+    if (descriptor.type === "Custom Buff or Debuff" && await deleteMealBuffDirect(actor, button)) return;
+    if (descriptor.type === "Talent" && actor && await removeTalentAndProgressionSource(actor, button.dataset.talentId)) return;
+    button.dataset.twfDeleteConfirmed = "true";
+    button.click();
+  }, true);
+}
 
 // ----- Extra Active Effects groups ---------------------------------------
 function effectRow(id, name, level, text, enabled) { return `<div class="effect-item type-passive" data-effect-id="${escapeHTML(id)}"><div class="effect-controls"><label class="effect-toggle" title="Toggle Passive Effect"><input type="checkbox" class="passive-toggle twf-dbu-extra-passive-toggle" data-effect-id="${escapeHTML(id)}" ${enabled ? "checked" : ""}><span class="toggle-slider"></span></label></div><div class="effect-info"><span class="effect-name">${escapeHTML(name)} (L${level})</span><span class="effect-text" title="${escapeHTML(text)}">${escapeHTML(text)}</span></div></div>`; }
 function automaticEffectRow(name, level, text) { return `<div class="effect-item type-automatic"><div class="effect-controls"><span class="effect-badge auto" title="Always Active">AUTO</span></div><div class="effect-info"><span class="effect-name">${escapeHTML(name)} (L${level})</span><span class="effect-text" title="${escapeHTML(text)}">${escapeHTML(text)}</span></div></div>`; }
+function attachRoleAttributeEffects(root, actor) { const body = root.querySelector(".effect-panel-body"), roles = optionalActorState(actor).roles ? (actor.getFlag(MODULE_ID, "roles") ?? []) : [], elite = roles.filter(role => role.active !== false && role.id === "elite" && Object.values(role.attributePoints ?? {}).some(value => n(value))); if (!body || !elite.length || body.querySelector(".twf-dbu-role-attribute-effect")) return; let group = body.querySelector('.twf-dbu-extra-effect-group[data-source="twf-attributes"]'); if (!group) { body.insertAdjacentHTML("beforeend", `<div class="effect-group twf-dbu-extra-effect-group" data-source="twf-attributes"><div class="effect-group-header" data-action="toggle-effect-group"><i class="fas fa-chevron-down group-toggle"></i><span class="group-label">Attributes</span><span class="effect-count">(0)</span></div><div class="effect-group-content"></div></div>`); group = body.querySelector('.twf-dbu-extra-effect-group[data-source="twf-attributes"]'); } const text = elite.map(role => `${role.name || "Elite"}: ${Object.entries(role.attributePoints ?? {}).filter(([, amount]) => n(amount)).map(([key, amount]) => `+${n(amount)} ${ATTRIBUTE_LABELS[key] || key}`).join(", ")}`).join("; "); group.querySelector(".effect-group-content")?.insertAdjacentHTML("beforeend", `<div class="effect-item type-automatic twf-dbu-role-attribute-effect"><div class="effect-controls"><span class="effect-badge auto">AUTO</span></div><div class="effect-info"><span class="effect-name">Elite — Superior Pride (L1)</span><span class="effect-text">${escapeHTML(text)}</span></div></div>`); }
 function extraEffectsHTML(actor) { const system = actor.system, enabled = system.effectTracking?.enabledPassives ?? {}, catalog = CONFIG.DBU?.transformationsCatalog ?? {}, transformations = [], other = [], attributes = []; const gifted = giftedStudentSkillBonus(system); if (gifted) attributes.push(automaticEffectRow("Gifted Student", gifted >= 4 ? 2 : 1, `Scholarship ${n(system.attributes?.sc?.score)}: +${gifted} to all Skill Checks and +${giftedStudentTPPerSkillImprovement(system)} TP per Skill Improvement.`)); for (const [index, transformation] of (system.transformations ?? []).entries()) { const entry = catalog[transformation.catalogKey]; if (!entry) continue; if (transformation.catalogKey === CYBERNETIC_CATALOG_ENTRY.id) { const selected = system.transformationOptionSelections?.[index]?.cyberneticTraits ?? []; for (const traitId of selected) { const trait = CYBERNETIC_TRAITS.find(item => item.id === traitId); if (!trait) continue; trait.effects.forEach(([keyword, text], effectIndex) => { const id = `twf_transformation_${index}_cybernetic_${trait.id}_${effectIndex}`; transformations.push(effectRow(id, `${transformation.name || entry.name} — ${trait.name}`, effectIndex + 1, `[${keyword}] ${text}`, enabled[id] !== false)); }); } continue; } if (transformation.catalogKey === SHAPESHIFT_CATALOG_ENTRY.id) continue; for (const group of entry.traitGroups ?? []) for (const effect of group.effects ?? []) { const id = `twf_transformation_${index}_${String(group.name).replace(/[^a-z0-9]/gi, "_")}_${effect.level}`; transformations.push(effectRow(id, `${transformation.name || entry.name} — ${group.name}`, effect.level ?? 1, effect.text ?? "", enabled[id] !== false)); } } const bestialCatalog = CONFIG.DBU?.bestialTraitsCatalog ?? []; for (const chosen of validRacialBestial(actor).filter(entry => String(entry.source).startsWith("shapeshift:"))) { const trait = bestialCatalog.find(entry => entry.id === chosen.id); if (!trait) continue; for (const effect of trait.effects ?? []) { const id = `twf_other_bestial_${chosen.source}_${trait.id}_${effect.level}`.replace(/[^a-z0-9_:-]/gi, "_"); other.push(effectRow(id, trait.name, effect.level ?? 1, effect.description || effect.text || "", enabled[id] !== false)); } } const group = (label, source, rows) => rows.length ? `<div class="effect-group twf-dbu-extra-effect-group" data-source="${source}"><div class="effect-group-header" data-action="toggle-effect-group"><i class="fas fa-chevron-down group-toggle"></i><span class="group-label">${label}</span><span class="effect-count">(${rows.length})</span></div><div class="effect-group-content">${rows.join("")}</div></div>` : ""; return group("Attributes", "twf-attributes", attributes) + group("Transformation Traits", "twf-transformations", transformations) + group("Other", "twf-other", other); }
 function attachExtraEffectGroups(root, actor) { const body = root.querySelector(".effect-panel-body"); if (!body || body.querySelector(".twf-dbu-extra-effect-group")) return; const markup = extraEffectsHTML(actor); if (!markup) return; const empty = body.querySelector(".no-effects"); (empty || body).insertAdjacentHTML(empty ? "beforebegin" : "beforeend", markup); root.querySelectorAll(".twf-dbu-extra-passive-toggle").forEach(toggle => toggle.addEventListener("change", async event => { const tracking = foundry.utils.deepClone(actor.system.effectTracking ?? {}); tracking.enabledPassives ??= {}; tracking.enabledPassives[event.currentTarget.dataset.effectId] = event.currentTarget.checked; await actor.update({ "system.effectTracking": tracking }); })); }
 function applyActiveEffectState(root, actor) { const system = actor.system, showHidden = traitDisplayPreferences(actor).showHidden !== false; root.querySelectorAll(".twf-dbu-extra-effect-group .effect-item").forEach(row => { const id = row.dataset.effectId || ""; const transMatch = id.match(/^twf_transformation_(\d+)_/); const bestialMatch = id.match(/^twf_other_bestial_shapeshift:(\d+):\d+_([^_]+(?:_[^_]+)*)_(\d+)$/); let active = true; if (transMatch) { const transformation = system.transformations?.[n(transMatch[1])]; active = !!transformation?.active; const text = row.querySelector(".effect-text"); if (text) text.textContent = resolveZText(text.textContent, transformation, system); } if (bestialMatch) { active = !!system.transformations?.[n(bestialMatch[1])]?.active; const trait = (CONFIG.DBU?.bestialTraitsCatalog ?? []).find(item => item.id === bestialMatch[2]); const chosen = validRacialBestial(actor).find(item => item.source === `shapeshift:${bestialMatch[1]}:${id.match(/^twf_other_bestial_shapeshift:\d+:(\d+)_/)?.[1]}` && item.id === bestialMatch[2]); const effect = trait?.effects?.find(item => n(item.level) === n(bestialMatch[3])); if (trait && effect) { const option = (effect.options ?? []).find(item => bestialOptionKey(item.name) === chosen?.option); row.querySelector(".effect-text").textContent = `${effect.text ?? ""}${option ? ` Selected: ${option.name}. ${option.text ?? ""}` : chosen?.option ? ` Selected: ${chosen.option.replaceAll("_", " ")}.` : ""}`; } } row.classList.toggle("twf-dbu-effect-inactive", !active); row.hidden = !active && !showHidden; const toggle = row.querySelector(".twf-dbu-extra-passive-toggle"); if (toggle) toggle.disabled = !active; }); }
 function attachManifestedStackControls(root, actor) { const table = root.querySelector(".tf-table"); if (!table || table.querySelector(".twf-dbu-stack-heading")) return; const grade = table.querySelector("thead th:nth-child(3)"); if (!grade) return; grade.insertAdjacentHTML("afterend", '<th class="tf-th-small twf-dbu-stack-heading">Stacks</th>'); table.querySelectorAll("tbody tr[data-trans-index]").forEach(row => { const index = n(row.dataset.transIndex), transformation = actor.system.transformations?.[index], entry = CONFIG.DBU?.transformationsCatalog?.[transformation?.catalogKey]; const gradeCell = row.children[2]; const cell = document.createElement("td"); if (entry?.category === "manifested_power") cell.innerHTML = `<input type="number" min="1" max="${n(entry.maxStacks) || 99}" class="tf-input tf-small twf-dbu-stack-input" data-trans-index="${index}" data-field="stackCount" value="${manifestedStacks(transformation)}" title="Manifested Power stacks (Z)">`; else cell.innerHTML = '<span class="twf-dbu-no-stack">—</span>'; gradeCell?.insertAdjacentElement("afterend", cell); }); }
 
 // ----- Per-character sheet appearance ------------------------------------
-function sheetAppearance(actor) { return { backgroundEnabled: true, alt1: false, alt1Zoom: false, alt1ZoomLevel: 250, ...(actor.getFlag(MODULE_ID, "sheetAppearance") ?? {}) }; }
+const THEME_COLOR_DEFAULTS = { life: "#ff4444", ki: "#00bfff", bright: "#00bfff", text: "#ffd700", passive: "#4caf50", triggered: "#ff9800", background: "#0d1117", plain: "#e8ecf1", chat1: "#00bfff", chat2: "#ffd700" };
+function themeColors(appearance) { return { ...THEME_COLOR_DEFAULTS, ...(appearance?.colors ?? {}) }; }
+function sheetAppearance(actor) { const saved = actor.getFlag(MODULE_ID, "sheetAppearance") ?? {}; return { backgroundEnabled: true, alt1: false, epic: false, alt1Zoom: false, alt1ZoomLevel: 250, colors: themeColors(saved), ...saved, colors: themeColors(saved) }; }
+function themeConfiguration(actor) { const appearance = sheetAppearance(actor); return { version:1, appearance: { backgroundEnabled:appearance.backgroundEnabled !== false, headerImage:appearance.headerImage ?? "", alt1:appearance.alt1 === true, epic:appearance.epic === true, alt1Zoom:appearance.alt1Zoom === true, alt1ZoomLevel:alt1ZoomLevel(appearance) }, colors:themeColors(appearance) }; }
+function themePresets(actor) { return actor.getFlag(MODULE_ID, "sheetThemePresets") ?? {}; }
+function themeHash(config) { return `twf1.${btoa(unescape(encodeURIComponent(JSON.stringify(config))))}`; }
+function parseThemeHash(value) { try { const raw = String(value ?? "").trim().replace(/^twf1\./, ""); const parsed = JSON.parse(decodeURIComponent(escape(atob(raw)))); if (!parsed || typeof parsed !== "object") throw new Error("Invalid config"); return parsed; } catch (_) { return null; } }
+async function applyThemeConfiguration(actor, config) { const current = sheetAppearance(actor), incoming = config?.appearance ?? {}, colors = { ...themeColors(current), ...(config?.colors ?? {}) }; const next = { ...current, ...incoming, colors }; if (next.epic) next.alt1 = false; await actor.setFlag(MODULE_ID, "sheetAppearance", next); }
 function alt1ZoomLevel(appearance) { return Math.max(100, Math.min(400, n(appearance?.alt1ZoomLevel) || 250)); }
-function applySheetAppearance(root, appearance) { const header = root.querySelector(".sheet-header"); const windowContent = root.closest(".app")?.querySelector(".window-content"); if (appearance.headerImage && header) header.style.setProperty("--twf-dbu-header-image", `url("${String(appearance.headerImage).replaceAll('"', '\\"')}")`); else header?.style.removeProperty("--twf-dbu-header-image"); header?.style.setProperty("--twf-dbu-alt1-zoom", `${alt1ZoomLevel(appearance)}%`); root.classList.toggle("twf-dbu-background-disabled", appearance.backgroundEnabled === false); windowContent?.classList.toggle("twf-dbu-background-disabled", appearance.backgroundEnabled === false); header?.classList.toggle("twf-dbu-alt1-active", appearance.alt1 === true); header?.classList.toggle("twf-dbu-alt1-zoom", appearance.alt1 === true && appearance.alt1Zoom === true); }
-function altArcHTML(kind, value, max, side) { const percent = Math.max(0, Math.min(100, Math.round((n(value) / Math.max(1, n(max))) * 100))); const path = side === "left" ? "M 154 162 Q 43 142 28 31" : "M 66 162 Q 177 142 192 31"; const labelX = side === "left" ? 99 : 121, valueX = side === "left" ? 31 : 189; return `<div class="twf-dbu-alt1-arc ${side} ${kind}" data-resource="${kind}"><svg viewBox="0 0 220 180" aria-label="${kind} ${value} of ${max}"><defs><linearGradient id="twf-${kind}-${side}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="${kind === "life" ? "#4c0710" : "#061a58"}"/><stop offset="100%" stop-color="${kind === "life" ? "#ff6570" : "#59c8ff"}"/></linearGradient></defs><path class="twf-dbu-alt1-track" d="${path}" pathLength="100"/><path class="twf-dbu-alt1-fill" d="${path}" pathLength="100" stroke="url(#twf-${kind}-${side})" stroke-dasharray="${percent} 100"/><text class="twf-dbu-alt1-value" x="${valueX}" y="26" text-anchor="middle" title="Click to edit current ${kind === "life" ? "Life Points" : "Ki Pool"}">${value}/${max}</text><text class="twf-dbu-alt1-label" x="${labelX}" y="166" text-anchor="middle">${kind === "life" ? "LIFE POINTS" : "KI POOL"}</text></svg></div>`; }
-function alt1HeaderHTML(actor) { const system = actor.system, life = system.lifePoints ?? {}, ki = system.kiPool ?? {}; return `<div class="twf-dbu-alt1-layout">${altArcHTML("life", life.value, life.max, "left")}<div class="twf-dbu-alt1-portrait"><img class="twf-dbu-alt1-image" src="${escapeHTML(actor.img)}" alt="${escapeHTML(actor.name)}" title="Click to change character image; Shift-click to bypass Tokenizer"><button type="button" class="twf-dbu-alt1-level" title="Edit character level">Lv.${n(system.level) || 1}</button><span class="twf-dbu-alt1-tier">T${n(system.tier) || 1}</span></div>${altArcHTML("ki", ki.value, ki.max, "right")}</div>`; }
-function attachInlineAltNumber(target, value, save) { const input = document.createElement("input"); input.type = "number"; input.value = String(value); input.className = "twf-dbu-alt1-inline-input"; target.append(input); input.focus(); input.select(); let closed = false; const finish = async () => { if (closed) return; closed = true; await save(input.value); }; input.addEventListener("blur", finish, { once:true }); input.addEventListener("keydown", event => { if (event.key === "Enter") input.blur(); if (event.key === "Escape") { closed = true; input.remove(); } }); document.addEventListener("pointerdown", event => { if (!input.contains(event.target) && !target.contains(event.target)) input.blur(); }, { capture:true, once:true }); }
+function applySheetAppearance(root, appearance) { const header = root.querySelector(".sheet-header"); const windowContent = root.closest(".app")?.querySelector(".window-content"), colors = themeColors(appearance); const epic = appearance.epic === true, alt1 = appearance.alt1 === true && !epic; const variables = { "--bg-dark":`color-mix(in srgb, ${colors.background} 88%, transparent)`, "--bg-darker":`color-mix(in srgb, ${colors.background} 82%, transparent)`, "--bg-card":`color-mix(in srgb, ${colors.background} 72%, #334354)`, "--text-primary":colors.plain, "--danger-color":colors.life, "--danger-dark":`color-mix(in srgb, ${colors.life} 66%, #180005)`, "--accent-blue":colors.ki, "--accent-cyan":colors.bright, "--accent-cyan-dark":`color-mix(in srgb, ${colors.bright} 48%, #00131d)`, "--accent-cyan-light":`color-mix(in srgb, ${colors.bright} 68%, white)`, "--accent-gold":colors.text, "--passive-color":colors.passive, "--triggered-color":colors.triggered, "--twf-dbu-life":colors.life, "--twf-dbu-ki":colors.ki, "--twf-dbu-text":colors.text, "--twf-dbu-chat1":colors.chat1, "--twf-dbu-chat2":colors.chat2 }; for (const [name, value] of Object.entries(variables)) root.style.setProperty(name, value); if (appearance.headerImage && header) header.style.setProperty("--twf-dbu-header-image", `url("${String(appearance.headerImage).replaceAll('"', '\\"')}")`); else header?.style.removeProperty("--twf-dbu-header-image"); header?.style.setProperty("--twf-dbu-alt1-zoom", `${alt1ZoomLevel(appearance)}%`); header?.style.setProperty("--twf-dbu-default-portrait-zoom", String(alt1ZoomLevel(appearance) / 100)); root.classList.toggle("twf-dbu-background-disabled", appearance.backgroundEnabled === false); root.classList.add("twf-dbu-themed"); windowContent?.classList.toggle("twf-dbu-background-disabled", appearance.backgroundEnabled === false); header?.classList.toggle("twf-dbu-alt1-active", alt1); header?.classList.toggle("twf-dbu-epic-active", epic); header?.classList.toggle("twf-dbu-alt1-zoom", appearance.alt1Zoom === true); }
+function applyGlobalThemeVariables(appearance) { const colors = themeColors(appearance), root = document.documentElement; for (const [key, value] of Object.entries({ "--accent-cyan":colors.bright, "--accent-cyan-light":`color-mix(in srgb, ${colors.bright} 68%, white)`, "--accent-gold":colors.text, "--passive-color":colors.passive, "--triggered-color":colors.triggered, "--text-primary":colors.plain, "--twf-dbu-chat1":colors.chat1, "--twf-dbu-chat2":colors.chat2 })) root.style.setProperty(key, value); }
+function altArcHTML(kind, value, max, side) { const percent = Math.max(0, Math.min(100, Math.round((n(value) / Math.max(1, n(max))) * 100))); const path = side === "left" ? "M 154 162 Q 43 142 28 31" : "M 66 162 Q 177 142 192 31"; const labelX = side === "left" ? 99 : 121, color = kind === "life" ? "var(--twf-dbu-life,#ff4444)" : "var(--twf-dbu-ki,#00bfff)"; return `<div class="twf-dbu-alt1-arc ${side} ${kind}" data-resource="${kind}"><svg viewBox="0 0 220 180" aria-label="${kind} ${value} of ${max}"><defs><linearGradient id="twf-${kind}-${side}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="color-mix(in srgb, ${color} 36%, #000)"/><stop offset="100%" stop-color="color-mix(in srgb, ${color} 66%, white)"/></linearGradient></defs><path class="twf-dbu-alt1-track" d="${path}" pathLength="100"/><path class="twf-dbu-alt1-fill" d="${path}" pathLength="100" stroke="url(#twf-${kind}-${side})" stroke-dasharray="${percent} 100"/><text class="twf-dbu-alt1-label" x="${labelX}" y="166" text-anchor="middle">${kind === "life" ? "LIFE POINTS" : "KI POOL"}</text></svg><span class="twf-dbu-alt1-value" title="Click to edit current ${kind === "life" ? "Life Points" : "Ki Pool"}"><span class="twf-dbu-alt1-current-value">${value}</span><span>/${max}</span></span></div>`; }
+function epicEnergyHTML(kind, value, max, side) { const percent = Math.max(0, Math.min(100, Math.round((n(value) / Math.max(1, n(max))) * 100))); const id = `twf-epic-${kind}-${side}`; const y = Math.round(360 - percent * 3.6); const shape = "M238 334 L187 283 L216 291 L159 223 L194 231 L143 152 L177 174 L126 26 L119 133 L73 93 L101 175 L39 129 L78 225 L14 186 L62 292 L5 258 L76 352 Z"; const transform = side === "right" ? ' transform="translate(260 0) scale(-1 1)"' : ""; const color = kind === "life" ? "var(--twf-dbu-life,#ff4444)" : "var(--twf-dbu-ki,#00bfff)"; const label = kind === "life" ? "LIFE POINTS" : "KI POOL"; return `<div class="twf-dbu-alt1-arc twf-dbu-epic-energy ${side} ${kind}" data-resource="${kind}"><svg viewBox="0 0 260 360" aria-label="${kind} ${value} of ${max}"><defs><linearGradient id="${id}-gradient" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="color-mix(in srgb, ${color} 34%, #000)"/><stop offset="65%" stop-color="${color}"/><stop offset="100%" stop-color="color-mix(in srgb, ${color} 44%, white)"/></linearGradient><clipPath id="${id}-clip"><path d="${shape}"${transform}/></clipPath></defs><path class="twf-dbu-epic-track" d="${shape}"${transform}/><rect class="twf-dbu-epic-fill" x="0" y="${y}" width="260" height="${360 - y}" fill="url(#${id}-gradient)" clip-path="url(#${id}-clip)"/><path class="twf-dbu-epic-outline" d="${shape}"${transform}/><text class="twf-dbu-epic-label" x="130" y="337" text-anchor="middle">${label}</text></svg><span class="twf-dbu-alt1-value" title="Click to edit current ${kind === "life" ? "Life Points" : "Ki Pool"}"><span class="twf-dbu-alt1-current-value">${value}</span><span>/${max}</span></span></div>`; }
+function epicHeaderHTML(actor) { const system = actor.system, life = system.lifePoints ?? {}, ki = system.kiPool ?? {}; return `<div class="twf-dbu-epic-layout">${epicEnergyHTML("life", life.value, life.max, "left")}<div class="twf-dbu-alt1-portrait"><img class="twf-dbu-alt1-image" src="${escapeHTML(actor.img)}" alt="${escapeHTML(actor.name)}" title="Click to change character image; Shift-click to bypass Tokenizer"><button type="button" class="twf-dbu-alt1-level" title="Edit character level">Lv.${n(system.level) || 1}</button><span class="twf-dbu-alt1-tier">T${n(system.tier) || 1}</span></div>${epicEnergyHTML("ki", ki.value, ki.max, "right")}</div>`; }
+function alt1HeaderHTML(actor, appearance = sheetAppearance(actor)) { if (appearance.epic === true) return epicHeaderHTML(actor); if (appearance.alt1 !== true) return ""; const system = actor.system, life = system.lifePoints ?? {}, ki = system.kiPool ?? {}; return `<div class="twf-dbu-alt1-layout">${altArcHTML("life", life.value, life.max, "left")}<div class="twf-dbu-alt1-portrait"><img class="twf-dbu-alt1-image" src="${escapeHTML(actor.img)}" alt="${escapeHTML(actor.name)}" title="Click to change character image; Shift-click to bypass Tokenizer"><button type="button" class="twf-dbu-alt1-level" title="Edit character level">Lv.${n(system.level) || 1}</button><span class="twf-dbu-alt1-tier">T${n(system.tier) || 1}</span></div>${altArcHTML("ki", ki.value, ki.max, "right")}</div>`; }
+function attachInlineAltNumber(target, value, save) { const currentValue = target.querySelector?.(".twf-dbu-alt1-current-value") ?? target; if (!currentValue || target.querySelector?.(".twf-dbu-alt1-inline-input")) return; const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.step = "1"; input.value = String(value); input.className = "twf-dbu-alt1-inline-input"; input.style.width = `${Math.max(1, String(value).length)}ch`; currentValue.replaceWith(input); input.focus(); input.select(); let closed = false; const cleanup = () => { document.removeEventListener("pointerdown", closeFromOutside, true); window.removeEventListener("blur", finish); }; const restore = () => { if (input.isConnected) input.replaceWith(currentValue); }; const finish = async () => { if (closed) return; closed = true; cleanup(); try { await save(input.value); } finally { restore(); } }; const cancel = () => { if (closed) return; closed = true; cleanup(); restore(); }; const closeFromOutside = event => { if (!input.contains(event.target)) input.blur(); }; input.addEventListener("blur", finish, { once:true }); input.addEventListener("keydown", event => { if (event.key === "Enter") input.blur(); else if (event.key === "Escape") cancel(); }); document.addEventListener("pointerdown", closeFromOutside, true); window.addEventListener("blur", finish, { once:true }); }
 function attachSheetAppearance(root, actor) { const header = root.querySelector(".sheet-header"); if (!header || header.querySelector(".twf-dbu-sheet-appearance")) return; const appearance = sheetAppearance(actor); const zoom = alt1ZoomLevel(appearance); header.insertAdjacentHTML("beforeend", `${alt1HeaderHTML(actor)}<div class="twf-dbu-sheet-appearance"><button type="button" class="twf-dbu-header-image-picker" title="Choose header image"><i class="fas fa-folder-open"></i></button><button type="button" class="twf-dbu-header-image-reset" title="Reset header image">R</button><label class="twf-dbu-sheet-background-toggle" title="Enable or disable the character-sheet background"><input type="checkbox" ${appearance.backgroundEnabled !== false ? "checked" : ""}><span></span><em>BG</em></label><label class="twf-dbu-sheet-alt1-toggle" title="Use alternate header layout"><input type="checkbox" ${appearance.alt1 ? "checked" : ""}><span></span><em>ALT1</em></label><label class="twf-dbu-sheet-alt1-zoom-toggle" title="Zoom ALT1 portrait"><input type="checkbox" ${appearance.alt1Zoom ? "checked" : ""}><span></span><em>+</em></label><label class="twf-dbu-alt1-zoom-control" title="Portrait zoom — up zooms toward the character's face; down zooms out"><i class="fas fa-search-plus"></i><input type="range" min="100" max="400" step="5" value="${zoom}" aria-label="ALT1 portrait zoom"><i class="fas fa-search-minus"></i></label></div>`); applySheetAppearance(root, appearance); if (!actor.isOwner) return; header.querySelector(".twf-dbu-header-image-picker")?.addEventListener("click", () => new FilePicker({ type: "imagevideo", current: appearance.headerImage ?? "", callback: async path => { const next = { ...sheetAppearance(actor), headerImage: path }; await actor.setFlag(MODULE_ID, "sheetAppearance", next); } }).browse()); header.querySelector(".twf-dbu-header-image-reset")?.addEventListener("click", async () => { const next = { ...sheetAppearance(actor), headerImage: "" }; await actor.setFlag(MODULE_ID, "sheetAppearance", next); }); header.querySelector(".twf-dbu-sheet-background-toggle input")?.addEventListener("change", async event => { const next = { ...sheetAppearance(actor), backgroundEnabled: event.currentTarget.checked }; await actor.setFlag(MODULE_ID, "sheetAppearance", next); }); header.querySelector(".twf-dbu-sheet-alt1-toggle input")?.addEventListener("change", async event => { const next = { ...sheetAppearance(actor), alt1: event.currentTarget.checked }; await actor.setFlag(MODULE_ID, "sheetAppearance", next); }); header.querySelector(".twf-dbu-sheet-alt1-zoom-toggle input")?.addEventListener("change", async event => { const next = { ...sheetAppearance(actor), alt1Zoom: event.currentTarget.checked }; await actor.setFlag(MODULE_ID, "sheetAppearance", next); }); const zoomInput = header.querySelector(".twf-dbu-alt1-zoom-control input"); zoomInput?.addEventListener("input", event => header.style.setProperty("--twf-dbu-alt1-zoom", `${alt1ZoomLevel({ alt1ZoomLevel:event.currentTarget.value })}%`)); zoomInput?.addEventListener("change", async event => { const next = { ...sheetAppearance(actor), alt1ZoomLevel: alt1ZoomLevel({ alt1ZoomLevel:event.currentTarget.value }) }; await actor.setFlag(MODULE_ID, "sheetAppearance", next); }); header.querySelector(".twf-dbu-alt1-image")?.addEventListener("click", event => header.querySelector(".header-left .profile-img")?.dispatchEvent(new MouseEvent("click", { bubbles:true, cancelable:true, shiftKey:event.shiftKey }))); header.querySelector(".twf-dbu-alt1-level")?.addEventListener("click", event => { const button = event.currentTarget; const input = document.createElement("input"); input.type = "number"; input.min = "1"; input.max = "30"; input.value = String(n(actor.system.level) || 1); input.className = "twf-dbu-alt1-level-input"; button.replaceWith(input); input.focus(); input.select(); let saved = false; const save = async () => { if (saved) return; saved = true; await actor.update({ "system.level": Math.max(1, n(input.value) || 1) }); }; input.addEventListener("blur", save, { once:true }); input.addEventListener("keydown", event => { if (event.key === "Enter") input.blur(); if (event.key === "Escape") { saved = true; input.blur(); } }); document.addEventListener("pointerdown", event => { if (!input.contains(event.target)) input.blur(); }, { capture:true, once:true }); }); header.querySelectorAll(".twf-dbu-alt1-arc").forEach(arc => arc.querySelector(".twf-dbu-alt1-value")?.addEventListener("click", () => { const resource = arc.dataset.resource, data = resource === "life" ? actor.system.lifePoints : actor.system.kiPool; attachInlineAltNumber(arc, n(data?.value), async value => { const maximum = n(data?.max); const current = Math.max(0, Math.min(maximum, n(value))); await actor.update({ [`system.${resource === "life" ? "lifePoints" : "kiPool"}.value`]: current }); }); })); }
+
+// Extended alternate-header controls, kept separate from the compact legacy helper above.
+function attachSheetAppearanceEpic(root, actor) {
+  const header = root.querySelector(".sheet-header");
+  if (!header || header.querySelector(".twf-dbu-sheet-appearance")) return;
+  const appearance = sheetAppearance(actor), zoom = alt1ZoomLevel(appearance);
+  header.insertAdjacentHTML("beforeend", `${alt1HeaderHTML(actor, appearance)}<div class="twf-dbu-sheet-appearance"><button type="button" class="twf-dbu-header-image-picker" title="Choose header image"><i class="fas fa-folder-open"></i></button><button type="button" class="twf-dbu-header-image-reset" title="Reset header image">R</button><label class="twf-dbu-sheet-background-toggle" title="Enable or disable the character-sheet background"><input type="checkbox" ${appearance.backgroundEnabled !== false ? "checked" : ""}><span></span><em>BG</em></label><label class="twf-dbu-sheet-alt1-toggle" title="Use ALT1 header layout"><input type="checkbox" ${appearance.alt1 && !appearance.epic ? "checked" : ""}><span></span><em>ALT1</em></label><label class="twf-dbu-sheet-epic-toggle" title="Use EPIC energy header layout"><input type="checkbox" ${appearance.epic ? "checked" : ""}><span></span><em>EPIC</em></label><label class="twf-dbu-sheet-alt1-zoom-toggle" title="Zoom the alternate header portrait"><input type="checkbox" ${appearance.alt1Zoom ? "checked" : ""}><span></span><em>+</em></label><label class="twf-dbu-alt1-zoom-control" title="Portrait zoom — up zooms toward the character's face; down zooms out"><i class="fas fa-search-plus"></i><input type="range" min="100" max="400" step="5" value="${zoom}" aria-label="Alternate portrait zoom"><i class="fas fa-search-minus"></i></label></div>`);
+  applySheetAppearance(root, appearance);
+  if (!actor.isOwner) return;
+  const saveAppearance = next => actor.setFlag(MODULE_ID, "sheetAppearance", next);
+  header.querySelector(".twf-dbu-header-image-picker")?.addEventListener("click", () => new FilePicker({ type: "imagevideo", current: appearance.headerImage ?? "", callback: path => saveAppearance({ ...sheetAppearance(actor), headerImage: path }) }).browse());
+  header.querySelector(".twf-dbu-header-image-reset")?.addEventListener("click", () => saveAppearance({ ...sheetAppearance(actor), headerImage: "" }));
+  header.querySelector(".twf-dbu-sheet-background-toggle input")?.addEventListener("change", event => saveAppearance({ ...sheetAppearance(actor), backgroundEnabled: event.currentTarget.checked }));
+  header.querySelector(".twf-dbu-sheet-alt1-toggle input")?.addEventListener("change", event => { const current = sheetAppearance(actor); saveAppearance({ ...current, alt1: event.currentTarget.checked, epic: event.currentTarget.checked ? false : current.epic }); });
+  header.querySelector(".twf-dbu-sheet-epic-toggle input")?.addEventListener("change", event => { const current = sheetAppearance(actor); saveAppearance({ ...current, epic: event.currentTarget.checked, alt1: event.currentTarget.checked ? false : current.alt1 }); });
+  header.querySelector(".twf-dbu-sheet-alt1-zoom-toggle input")?.addEventListener("change", event => saveAppearance({ ...sheetAppearance(actor), alt1Zoom: event.currentTarget.checked }));
+  const zoomInput = header.querySelector(".twf-dbu-alt1-zoom-control input");
+  zoomInput?.addEventListener("input", event => header.style.setProperty("--twf-dbu-alt1-zoom", `${alt1ZoomLevel({ alt1ZoomLevel:event.currentTarget.value })}%`));
+  zoomInput?.addEventListener("change", event => saveAppearance({ ...sheetAppearance(actor), alt1ZoomLevel: alt1ZoomLevel({ alt1ZoomLevel:event.currentTarget.value }) }));
+  header.querySelector(".twf-dbu-alt1-image")?.addEventListener("click", event => header.querySelector(".header-left .profile-img")?.dispatchEvent(new MouseEvent("click", { bubbles:true, cancelable:true, shiftKey:event.shiftKey })));
+  header.querySelector(".twf-dbu-alt1-level")?.addEventListener("click", event => {
+    const button = event.currentTarget, input = document.createElement("input");
+    input.type = "number"; input.min = "1"; input.max = "30"; input.value = String(clampCharacterLevel(actor.system.level)); input.className = "twf-dbu-alt1-level-input";
+    button.replaceWith(input); input.focus(); input.select(); let saved = false;
+    const save = async () => { if (saved) return; saved = true; await actor.update({ "system.level": clampCharacterLevel(input.value) }); };
+    input.addEventListener("blur", save, { once:true });
+    input.addEventListener("keydown", event => { if (event.key === "Enter") input.blur(); if (event.key === "Escape") { saved = true; input.blur(); } });
+    document.addEventListener("pointerdown", event => { if (!input.contains(event.target)) input.blur(); }, { capture:true, once:true });
+  });
+  header.querySelectorAll(".twf-dbu-alt1-arc").forEach(arc => arc.querySelector(".twf-dbu-alt1-value")?.addEventListener("click", () => {
+    const resource = arc.dataset.resource, data = resource === "life" ? actor.system.lifePoints : actor.system.kiPool;
+    attachInlineAltNumber(arc, n(data?.value), async value => {
+      const maximum = n(data?.max), current = Math.max(0, Math.min(maximum, n(value)));
+      await actor.update({ [`system.${resource === "life" ? "lifePoints" : "kiPool"}.value`]: current });
+    });
+  }));
+}
+
+function themeColorControl(key, label, colors) { const value = colors[key], preview = key === "life" || key === "ki" ? `<span class="twf-dbu-theme-resource-preview ${key}"><i></i></span>` : ""; return `<label class="twf-dbu-theme-color"><span>${label}</span><input type="color" data-theme-color="${key}" value="${value}"><input type="text" data-theme-hex="${key}" value="${value}" maxlength="7" spellcheck="false">${preview}</label>`; }
+function applyThemeDialogPreview(element, colors) { const target = element?.jquery ? element[0] : element; if (!target) return; const values = { ...THEME_COLOR_DEFAULTS, ...colors }; for (const [key, value] of Object.entries(values)) target.style.setProperty(`--twf-theme-${key}`, value); }
+function sheetThemeDialogHTML(actor) { const config = themeConfiguration(actor), colors = config.colors, presets = themePresets(actor), header = config.appearance.epic ? "epic" : config.appearance.alt1 ? "alt1" : "default"; const presetOptions = Object.keys(presets).sort((a,b) => a.localeCompare(b)).map(name => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join(""); return `<div class="twf-dbu-theme-dialog"><section><h2>Header Themes</h2><div class="twf-dbu-theme-choices"><label><input type="radio" name="theme-header" value="default" ${header === "default" ? "checked" : ""}> Default</label><label><input type="radio" name="theme-header" value="alt1" ${header === "alt1" ? "checked" : ""}> ALT1</label><label><input type="radio" name="theme-header" value="epic" ${header === "epic" ? "checked" : ""}> EPIC</label></div><label class="twf-dbu-theme-check"><input type="checkbox" data-theme-background ${config.appearance.backgroundEnabled ? "checked" : ""}> Show sheet background</label><div class="twf-dbu-theme-image"><button type="button" data-theme-image>Choose header image</button><button type="button" data-theme-reset-image ${config.appearance.headerImage ? "" : "disabled"}>Reset</button></div><label class="twf-dbu-theme-check"><input type="checkbox" data-theme-zoom ${config.appearance.alt1Zoom ? "checked" : ""}> Enable portrait zoom</label><label class="twf-dbu-theme-range">Portrait zoom <input type="range" data-theme-zoom-level min="100" max="400" step="5" value="${config.appearance.alt1ZoomLevel}"><output>${config.appearance.alt1ZoomLevel}%</output></label></section><section><h2>Color Themes</h2><div class="twf-dbu-theme-colors">${themeColorControl("life", "Life Points", colors)}${themeColorControl("ki", "Ki Pool", colors)}${themeColorControl("bright", "Bright Color 1", colors)}${themeColorControl("text", "Text Color 1", colors)}${themeColorControl("passive", "Passives", colors)}${themeColorControl("triggered", "Triggered", colors)}</div></section><section><h2>Saved Configurations</h2><div class="twf-dbu-theme-presets"><select data-theme-preset><option value="">Select a configuration…</option>${presetOptions}</select><button type="button" data-theme-load>Load</button><button type="button" data-theme-save>Save New</button><button type="button" data-theme-delete>Delete Config</button><button type="button" data-theme-export>Export Config</button><button type="button" data-theme-import>Import Config</button></div></section></div>`; }
+function openThemeNameDialog(actor, parent) { new Dialog({ title:"Save Sheet Theme", content:'<div class="twf-dbu-theme-name"><label>Configuration name <input name="name" maxlength="60" autofocus></label></div>', buttons:{ cancel:{label:"Cancel"}, save:{label:"Save", callback:async html => { const name = String(html.find('[name="name"]').val() ?? "").trim(); if (!name) return ui.notifications.warn("Enter a name for this configuration."); const presets = foundry.utils.deepClone(themePresets(actor)); presets[name] = themeConfiguration(actor); await actor.setFlag(MODULE_ID, "sheetThemePresets", presets); parent?.close(); openSheetThemeCustomizerV2(actor); } }, }, default:"save" }, { classes:["dbu-old","twf-dbu-theme-window"] }).render(true); }
+function openThemeDeleteDialog(actor, parent) { const names = Object.keys(themePresets(actor)).sort((a,b) => a.localeCompare(b)); if (!names.length) return ui.notifications.info("There are no saved sheet configurations to delete."); const options = names.map(name => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join(""); new Dialog({ title:"Delete Sheet Configuration", content:`<div class="twf-dbu-theme-name"><label>Configuration <select name="name">${options}</select></label></div>`, buttons:{ cancel:{label:"Cancel"}, delete:{label:"Delete", callback:async html => { const presets = foundry.utils.deepClone(themePresets(actor)); delete presets[html.find('[name="name"]').val()]; await actor.setFlag(MODULE_ID, "sheetThemePresets", presets); parent?.close(); openSheetThemeCustomizerV2(actor); } } }, default:"cancel" }, { classes:["dbu-old","twf-dbu-theme-window"] }).render(true); }
+function openThemeExportDialog(actor) { const hash = themeHash(themeConfiguration(actor)); new Dialog({ title:"Export Sheet Configuration", content:`<div class="twf-dbu-theme-export"><p>Copy this configuration hash:</p><textarea readonly>${hash}</textarea></div>`, buttons:{ close:{label:"Close"} }, render:html => html.find("textarea").on("focus", event => event.currentTarget.select()) }, { classes:["dbu-old","twf-dbu-theme-window"] }).render(true); }
+function openThemeImportDialog(actor, parent) { new Dialog({ title:"Import Sheet Configuration", content:'<div class="twf-dbu-theme-export"><p>Paste an exported configuration hash:</p><textarea name="hash"></textarea></div>', buttons:{ cancel:{label:"Cancel"}, import:{label:"Import", callback:async html => { const config = parseThemeHash(html.find('[name="hash"]').val()); if (!config) return ui.notifications.error("That is not a valid TWF sheet-theme configuration."); await applyThemeConfiguration(actor, config); parent?.close(); openSheetThemeCustomizerV2(actor); ui.notifications.info("Sheet configuration imported."); } } }, default:"import" }, { classes:["dbu-old","twf-dbu-theme-window"] }).render(true); }
+function openSheetThemeCustomizer(actor) { let dialog; dialog = new Dialog({ title:`Customize — ${escapeHTML(actor.name)}`, content:sheetThemeDialogHTML(actor), buttons:{ close:{label:"Close"} }, render:html => { applyThemeDialogPreview(html.find(".twf-dbu-theme-dialog"), themeConfiguration(actor).colors);
+  html.on("change", "input[name='theme-header']", event => { const mode = event.currentTarget.value; applyThemeConfiguration(actor, { appearance:{ alt1:mode === "alt1", epic:mode === "epic" } }); });
+  html.on("change", "[data-theme-background]", event => applyThemeConfiguration(actor, { appearance:{ backgroundEnabled:event.currentTarget.checked } }));
+  html.on("change", "[data-theme-zoom]", event => applyThemeConfiguration(actor, { appearance:{ alt1Zoom:event.currentTarget.checked } }));
+  html.on("input", "[data-theme-zoom-level]", event => { const value = alt1ZoomLevel({ alt1ZoomLevel:event.currentTarget.value }); html.find("output").text(`${value}%`); });
+  html.on("change", "[data-theme-zoom-level]", event => applyThemeConfiguration(actor, { appearance:{ alt1ZoomLevel:alt1ZoomLevel({ alt1ZoomLevel:event.currentTarget.value }) } }));
+  html.on("input", "[data-theme-color]", event => { const key = event.currentTarget.dataset.themeColor, value = event.currentTarget.value; html.find(`[data-theme-hex='${key}']`).val(value); applyThemeDialogPreview(html.find(".twf-dbu-theme-dialog"), { ...themeConfiguration(actor).colors, [key]:value }); });
+  html.on("change", "[data-theme-color]", event => { const key = event.currentTarget.dataset.themeColor, value = event.currentTarget.value; applyThemeConfiguration(actor, { colors:{ [key]:value } }); });
+  html.on("input", "[data-theme-hex]", event => { const key = event.currentTarget.dataset.themeHex, value = String(event.currentTarget.value).trim(); if (/^#[0-9a-f]{6}$/i.test(value)) { const color = value.toLowerCase(); html.find(`[data-theme-color='${key}']`).val(color); applyThemeDialogPreview(html.find(".twf-dbu-theme-dialog"), { ...themeConfiguration(actor).colors, [key]:color }); } });
+  html.on("change", "[data-theme-hex]", event => { const key = event.currentTarget.dataset.themeHex, value = String(event.currentTarget.value).trim(); if (!/^#[0-9a-f]{6}$/i.test(value)) return ui.notifications.warn("Use a six-digit hex color, such as #00bfff."); applyThemeConfiguration(actor, { colors:{ [key]:value.toLowerCase() } }); });
+  html.find("[data-theme-image]").on("click", () => new FilePicker({ type:"imagevideo", current:sheetAppearance(actor).headerImage ?? "", callback:path => applyThemeConfiguration(actor, { appearance:{ headerImage:path } }) }).browse());
+  html.find("[data-theme-reset-image]").on("click", () => applyThemeConfiguration(actor, { appearance:{ headerImage:"" } }));
+  html.find("[data-theme-load]").on("click", async () => { const name = html.find("[data-theme-preset]").val(), config = themePresets(actor)[name]; if (!config) return ui.notifications.warn("Select a saved configuration to load."); await applyThemeConfiguration(actor, config); dialog.close(); });
+  html.find("[data-theme-save]").on("click", () => openThemeNameDialog(actor, dialog));
+  html.find("[data-theme-delete]").on("click", () => openThemeDeleteDialog(actor, dialog));
+  html.find("[data-theme-export]").on("click", () => openThemeExportDialog(actor));
+  html.find("[data-theme-import]").on("click", () => openThemeImportDialog(actor, dialog));
+} }, { width:660, height:720, classes:["dbu-old","twf-dbu-theme-window"] }).render(true); }
+function attachSheetCustomizer(root, actor) { const appWindow = root.closest(".app"), windowHeader = appWindow?.querySelector(".window-header"); if (!windowHeader || windowHeader.querySelector(".twf-dbu-customize-button")) return; const close = windowHeader.querySelector("[data-action='close'], .close"); (close ?? windowHeader).insertAdjacentHTML(close ? "beforebegin" : "beforeend", '<a class="header-button twf-dbu-customize-button" data-action="twf-customize"><i class="fas fa-palette"></i> Customize</a>'); windowHeader.querySelector(".twf-dbu-customize-button")?.addEventListener("click", event => { event.preventDefault(); if (!actor.isOwner) return ui.notifications.warn("You need ownership of this character to customize its sheet."); openSheetThemeCustomizerV2(actor); }); }
+function attachSheetAppearanceCustomizer(root, actor) { const header = root.querySelector(".sheet-header"); if (!header) return; const appearance = sheetAppearance(actor); if (!header.querySelector(".twf-dbu-alt1-layout, .twf-dbu-epic-layout")) { const layout = alt1HeaderHTML(actor, appearance); if (layout) header.insertAdjacentHTML("beforeend", layout); } applySheetAppearance(root, appearance); if (!actor.isOwner) return; header.querySelector(".twf-dbu-alt1-image")?.addEventListener("click", event => header.querySelector(".header-left .profile-img")?.dispatchEvent(new MouseEvent("click", { bubbles:true, cancelable:true, shiftKey:event.shiftKey }))); header.querySelector(".twf-dbu-alt1-level")?.addEventListener("click", event => { const button = event.currentTarget, input = document.createElement("input"); input.type = "number"; input.min = "1"; input.max = "30"; input.value = String(clampCharacterLevel(actor.system.level)); input.className = "twf-dbu-alt1-level-input"; button.replaceWith(input); input.focus(); input.select(); let saved = false; const save = async () => { if (saved) return; saved = true; await actor.update({ "system.level":clampCharacterLevel(input.value) }); }; input.addEventListener("blur", save, { once:true }); input.addEventListener("keydown", event => { if (event.key === "Enter") input.blur(); if (event.key === "Escape") { saved = true; input.blur(); } }); document.addEventListener("pointerdown", event => { if (!input.contains(event.target)) input.blur(); }, { capture:true, once:true }); }); header.querySelectorAll(".twf-dbu-alt1-arc").forEach(arc => arc.querySelector(".twf-dbu-alt1-value")?.addEventListener("click", () => { const resource = arc.dataset.resource, data = resource === "life" ? actor.system.lifePoints : actor.system.kiPool; attachInlineAltNumber(arc, n(data?.value), async value => { const current = Math.max(0, Math.min(n(data?.max), n(value))); await actor.update({ [`system.${resource === "life" ? "lifePoints" : "kiPool"}.value`]:current }); }); })); }
+
+function chatCardPreviewHTML() { return '<article class="twf-dbu-theme-chat-preview"><header><span>RADI — BEAM</span><b>ATK 3</b></header><div><span>ENERGY / BEAM</span><span>DIRECT</span></div><p><strong>STRIKE</strong><em>1d10+7</em><b>12</b></p><footer>PAY KI COST (12 KP)</footer></article>'; }
+function sheetThemeDialogHTMLV2(actor) { const config = themeConfiguration(actor), colors = config.colors, presets = themePresets(actor), header = config.appearance.epic ? "epic" : config.appearance.alt1 ? "alt1" : "default"; const presetOptions = Object.keys(presets).sort((a,b) => a.localeCompare(b)).map(name => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join(""); return `<div class="twf-dbu-theme-dialog"><section><h2>Header Themes</h2><div class="twf-dbu-theme-choices"><label><input type="radio" name="theme-header" value="default" ${header === "default" ? "checked" : ""}> Default</label><label><input type="radio" name="theme-header" value="alt1" ${header === "alt1" ? "checked" : ""}> ALT1</label><label><input type="radio" name="theme-header" value="epic" ${header === "epic" ? "checked" : ""}> EPIC</label></div><label class="twf-dbu-theme-check"><input type="checkbox" data-theme-background ${config.appearance.backgroundEnabled ? "checked" : ""}> Show sheet background</label><div class="twf-dbu-theme-image"><button type="button" data-theme-image>Choose header image</button><button type="button" data-theme-reset-image ${config.appearance.headerImage ? "" : "disabled"}>Reset</button></div><label class="twf-dbu-theme-check"><input type="checkbox" data-theme-zoom ${config.appearance.alt1Zoom ? "checked" : ""}> Enable portrait zoom</label><label class="twf-dbu-theme-range">Portrait zoom <input type="range" data-theme-zoom-level min="100" max="400" step="5" value="${config.appearance.alt1ZoomLevel}"><output>${config.appearance.alt1ZoomLevel}%</output></label></section><section><h2>Color Themes</h2><div class="twf-dbu-theme-colors">${themeColorControl("life", "Life Points", colors)}${themeColorControl("ki", "Ki Pool", colors)}${themeColorControl("bright", "Bright Color 1", colors)}${themeColorControl("text", "Text Color 1", colors)}${themeColorControl("passive", "Passives", colors)}${themeColorControl("triggered", "Triggered", colors)}${themeColorControl("background", "Background", colors)}${themeColorControl("plain", "Plain Text", colors)}</div><button type="button" class="twf-dbu-theme-reset-colors" data-theme-reset-colors>Reset to Defaults</button></section><section><h2>Chat Cards</h2><div class="twf-dbu-theme-chat-grid">${themeColorControl("chat1", "Chat Card 1", colors)}${chatCardPreviewHTML()}${themeColorControl("chat2", "Chat Card 2", colors)}</div><button type="button" class="twf-dbu-theme-match-chat" data-theme-match-chat>Match to Themes</button></section><section><h2>Saved Configurations</h2><div class="twf-dbu-theme-presets"><select data-theme-preset><option value="">Select a configuration…</option>${presetOptions}</select><div class="twf-dbu-theme-preset-main"><button type="button" data-theme-load>Load</button><button type="button" data-theme-save>Save New</button><button type="button" data-theme-delete>Delete Config</button></div><div class="twf-dbu-theme-preset-transfer"><button type="button" data-theme-export>Export Config</button><button type="button" data-theme-import>Import Config</button></div></div></section></div>`; }
+function setThemeDialogColorControls(html, colors) { html.find("[data-theme-color]").each((_, input) => { const key = input.dataset.themeColor; input.value = colors[key]; html.find(`[data-theme-hex='${key}']`).val(colors[key]); }); applyThemeDialogPreview(html.find(".twf-dbu-theme-dialog"), colors); }
+function openSheetThemeCustomizerV2(actor) { let dialog; dialog = new Dialog({ title:`Customize — ${escapeHTML(actor.name)}`, content:sheetThemeDialogHTMLV2(actor), buttons:{ close:{label:"Close"} }, render:html => { setThemeDialogColorControls(html, themeConfiguration(actor).colors);
+  html.on("change", "input[name='theme-header']", event => { const mode = event.currentTarget.value; applyThemeConfiguration(actor, { appearance:{ alt1:mode === "alt1", epic:mode === "epic" } }); });
+  html.on("change", "[data-theme-background]", event => applyThemeConfiguration(actor, { appearance:{ backgroundEnabled:event.currentTarget.checked } }));
+  html.on("change", "[data-theme-zoom]", event => applyThemeConfiguration(actor, { appearance:{ alt1Zoom:event.currentTarget.checked } }));
+  html.on("input", "[data-theme-zoom-level]", event => { const value = alt1ZoomLevel({ alt1ZoomLevel:event.currentTarget.value }); html.find("output").text(`${value}%`); });
+  html.on("change", "[data-theme-zoom-level]", event => applyThemeConfiguration(actor, { appearance:{ alt1ZoomLevel:alt1ZoomLevel({ alt1ZoomLevel:event.currentTarget.value }) } }));
+  html.on("input", "[data-theme-color]", event => { const key = event.currentTarget.dataset.themeColor, value = event.currentTarget.value; html.find(`[data-theme-hex='${key}']`).val(value); applyThemeDialogPreview(html.find(".twf-dbu-theme-dialog"), { ...themeConfiguration(actor).colors, [key]:value }); });
+  html.on("change", "[data-theme-color]", event => { const key = event.currentTarget.dataset.themeColor; applyThemeConfiguration(actor, { colors:{ [key]:event.currentTarget.value } }); });
+  html.on("input", "[data-theme-hex]", event => { const key = event.currentTarget.dataset.themeHex, value = String(event.currentTarget.value).trim(); if (/^#[0-9a-f]{6}$/i.test(value)) { const color = value.toLowerCase(); html.find(`[data-theme-color='${key}']`).val(color); applyThemeDialogPreview(html.find(".twf-dbu-theme-dialog"), { ...themeConfiguration(actor).colors, [key]:color }); } });
+  html.on("change", "[data-theme-hex]", event => { const key = event.currentTarget.dataset.themeHex, value = String(event.currentTarget.value).trim(); if (!/^#[0-9a-f]{6}$/i.test(value)) return ui.notifications.warn("Use a six-digit hex color, such as #00bfff."); applyThemeConfiguration(actor, { colors:{ [key]:value.toLowerCase() } }); });
+  html.find("[data-theme-reset-colors]").on("click", () => { const colors = { ...THEME_COLOR_DEFAULTS }; setThemeDialogColorControls(html, colors); applyThemeConfiguration(actor, { colors }); });
+  html.find("[data-theme-match-chat]").on("click", () => { const colors = themeConfiguration(actor).colors, next = { ...colors, chat1:colors.bright, chat2:colors.text }; setThemeDialogColorControls(html, next); applyThemeConfiguration(actor, { colors:{ chat1:next.chat1, chat2:next.chat2 } }); });
+  html.find("[data-theme-image]").on("click", () => new FilePicker({ type:"imagevideo", current:sheetAppearance(actor).headerImage ?? "", callback:path => applyThemeConfiguration(actor, { appearance:{ headerImage:path } }) }).browse());
+  html.find("[data-theme-reset-image]").on("click", () => applyThemeConfiguration(actor, { appearance:{ headerImage:"" } }));
+  html.find("[data-theme-load]").on("click", async () => { const config = themePresets(actor)[html.find("[data-theme-preset]").val()]; if (!config) return ui.notifications.warn("Select a saved configuration to load."); await applyThemeConfiguration(actor, config); dialog.close(); openSheetThemeCustomizerV2(actor); });
+  html.find("[data-theme-save]").on("click", () => openThemeNameDialog(actor, dialog)); html.find("[data-theme-delete]").on("click", () => openThemeDeleteDialog(actor, dialog)); html.find("[data-theme-export]").on("click", () => openThemeExportDialog(actor)); html.find("[data-theme-import]").on("click", () => openThemeImportDialog(actor, dialog));
+} }, { width:660, height:850, classes:["dbu-old","twf-dbu-theme-window"] }).render(true); }
+Hooks.on("renderChatMessage", (message, html) => { const actor = game.actors?.get(message.speaker?.actor); if (!actor || !isCharacter(actor)) return; const element = globalThis.jQuery ? globalThis.jQuery(html)[0] : html; const colors = themeColors(sheetAppearance(actor)); for (const [key, value] of Object.entries({ "--twf-dbu-chat1":colors.chat1, "--twf-dbu-chat2":colors.chat2, "--twf-dbu-ki":colors.ki, "--twf-dbu-bright":colors.bright, "--twf-dbu-text":colors.text })) element?.style?.setProperty(key, value); });
 
 function balancedEnergySources(actor) { return actor.getFlag(MODULE_ID, "balancedEnergySources") ?? {}; }
 
@@ -2713,12 +4483,34 @@ function preserveSheetScroll(root, actor) { const sheetBody = root.querySelector
 async function updateBases(actor, change) { const bases = foundry.utils.deepClone(rawBasesFor(actor)); change(bases); await actor.setFlag(MODULE_ID, "bases", bases); }
 function attachBases(root, actor) { const notes = root.querySelector(".bio-section.notes"); if (!notes || root.querySelector(".twf-dbu-bases")) return; notes.insertAdjacentHTML("afterend", basesHTML(actor)); if (!actor.isOwner) return; const update = change => { rememberBaseScroll(root, actor); return updateBases(actor, change); }; root.querySelector(".twf-dbu-base-add")?.addEventListener("click", () => update(bases => bases.push({ id: foundry.utils.randomID(), name: "New Base", type: "Normal", size: "Minor", devPoints: 0, hardness: 1, freeSize: false, editMode: true, qualities: [] }))); root.querySelectorAll(".twf-dbu-base-delete").forEach(button => button.addEventListener("click", event => update(bases => bases.splice(bases.findIndex(base => base.id === event.currentTarget.closest("[data-base-id]")?.dataset.baseId), 1)))); root.querySelectorAll(".twf-dbu-base-field").forEach(field => field.addEventListener("change", event => update(bases => { const base = bases.find(entry => entry.id === event.currentTarget.closest("[data-base-id]")?.dataset.baseId); if (!base) return; const key = event.currentTarget.dataset.field; const value = event.currentTarget.type === "checkbox" ? event.currentTarget.checked : event.currentTarget.value; base[key] = ["devPoints", "hardness"].includes(key) ? baseNumber(value) : value; if (key === "type" && base.type !== "Normal") { if (!base.devPoints) base.devPoints = 3; base.freeSize = true; } }))); root.querySelectorAll(".twf-dbu-base-quality-add").forEach(button => button.addEventListener("click", event => update(bases => bases.find(base => base.id === event.currentTarget.closest("[data-base-id]")?.dataset.baseId)?.qualities.push({ id: foundry.utils.randomID(), key: "", extra: 0 })))); root.querySelectorAll(".twf-dbu-base-quality-delete").forEach(button => button.addEventListener("click", event => update(bases => { const base = bases.find(entry => entry.id === event.currentTarget.closest("[data-base-id]")?.dataset.baseId); const qualityId = event.currentTarget.closest("[data-quality-id]")?.dataset.qualityId; if (base) base.qualities = base.qualities.filter(entry => entry.id !== qualityId); }))); root.querySelectorAll(".twf-dbu-base-quality-select, .twf-dbu-base-quality-extra").forEach(field => field.addEventListener("change", event => update(bases => { const base = bases.find(entry => entry.id === event.currentTarget.closest("[data-base-id]")?.dataset.baseId); const quality = base?.qualities.find(entry => entry.id === event.currentTarget.closest("[data-quality-id]")?.dataset.qualityId); if (!quality) return; if (event.currentTarget.classList.contains("twf-dbu-base-quality-select")) quality.key = event.currentTarget.value; else quality.extra = baseNumber(event.currentTarget.value); }))); }
 function applyCatalogFixes() {
+  addMinionRaceCatalog();
+  addCookingRaceTraits();
+  addCookingTalentAndSnack();
   applyTechniqueTPOverrides();
+  applyLegacyProfileRules();
   addMagicalFlavor();
   addCyberneticEnhancement();
   addAuraFixes();
 }
-Hooks.once("init", () => { if (game.system?.id === SYSTEM_ID) applyCatalogFixes(); });
-Hooks.once("ready", async () => { if (game.system?.id !== SYSTEM_ID) return; applyCatalogFixes(); try { await Promise.all([patchSheet(), patchActor()]); } catch (error) { console.error(`${MODULE_ID} | Patch failure.`, error); ui.notifications.error("TWF DBU Fixes could not patch DBU. See the browser console."); } });
-Hooks.on("renderActorSheet", (app, html) => { if (!isCharacter(app.actor)) return; const root = element(html); if (!root) return; preserveSheetScroll(root, app.actor); const traits = root.querySelector(".traits-container"); if (traits) { attachTraitDisplayControl(root, app.actor); attachGeneticMajinControls(root, app.actor); if (!traits.querySelector(".twf-dbu-bestial-section")) { const section = bestialSection(app.actor); if (section) { traits.insertAdjacentHTML("beforeend", section); attachBestialListeners(root, app); } } if (!traits.querySelector(".twf-dbu-omega-powers")) { const section = omegaTraitsHTML(app.actor); if (section) traits.insertAdjacentHTML("beforeend", section); } applyTraitDisplayState(root, app.actor); attachTraitDisplayStateListeners(root, app.actor); } attachBases(root, app.actor); addTechniqueDiagnostics(root, app.actor); attachShapeshiftVehicleStatus(root, app.actor); attachTechniqueLinkControls(root, app); attachTechniqueTransferControls(root, app.actor); attachTransformationOrderControls(root, app.actor); attachTokenVariantArt(root, app.actor); attachBasicInfoNameControl(root, app.actor); attachRacialLifeModifierControl(root, app.actor); attachModifyKiControl(root, app.actor); attachCraftSpecialties(root, app); addCraftSkillRows(root, app.actor); attachSkillColumns(root, app); attachTalentControls(root, app); attachDowntimeHistoryChoices(root, app); attachDowntimeLifetimeControls(root, app.actor); attachDowntimeUseAgain(root, app); });
+Hooks.once("init", () => { if (game.system?.id !== SYSTEM_ID) return; registerOptionalEnvironmentSetting(); registerCookingSkill(); applyCatalogFixes(); });
+Hooks.once("ready", async () => {
+  if (game.system?.id !== SYSTEM_ID) return;
+  registerCookingSkill();
+  applyCatalogFixes();
+  try {
+    await migrateTemporaryStateTypes();
+    await Promise.all([patchSheet(), patchActor()]);
+    installResourceReconciliationHooks();
+    await settleExistingCharacterActors();
+  } catch (error) {
+    console.error(`${MODULE_ID} | Patch failure.`, error);
+    ui.notifications.error("TWF DBU Fixes could not patch DBU. See the browser console.");
+  }
+});
+Hooks.on("renderActorSheet", (app, html) => { if (!isCharacter(app.actor)) return; const root = element(html); if (!root) return; preserveSheetScroll(root, app.actor); const traits = root.querySelector(".traits-container"); if (traits) { attachTraitDisplayControl(root, app.actor); attachGeneticMajinControls(root, app.actor); if (!traits.querySelector(".twf-dbu-dark-evolution-panel")) { const section = darkEvolutionMonsterSection(app.actor); if (section) { traits.insertAdjacentHTML("beforeend", section); attachDarkEvolutionMonsterListeners(root, app.actor); } } if (!traits.querySelector(".twf-dbu-bestial-section")) { const section = bestialSection(app.actor); if (section) { traits.insertAdjacentHTML("beforeend", section); attachBestialListeners(root, app); } } if (!traits.querySelector(".twf-dbu-omega-powers")) { const section = omegaTraitsHTML(app.actor); if (section) traits.insertAdjacentHTML("beforeend", section); } applyTraitDisplayState(root, app.actor); attachTraitDisplayStateListeners(root, app.actor); } attachBases(root, app.actor); attachApparelGradeControls(root, app.actor); attachApparelDefenseDisplays(root, app.actor); addTechniqueDiagnostics(root, app.actor); attachSignatureTPCostDisplay(root, app.actor); attachFavoredTechniqueControls(root, app); attachShapeshiftVehicleStatus(root, app.actor); attachTechniqueLinkControls(root, app); attachTechniqueTransferControls(root, app.actor); attachTransformationOrderControls(root, app.actor); attachTokenVariantArt(root, app.actor); attachBasicInfoNameControl(root, app.actor); attachLevelControls(root, app.actor); attachRacialLifeModifierControl(root, app.actor); attachModifyKiControl(root, app.actor); attachCraftSpecialties(root, app); addCraftSkillRows(root, app.actor); addCookingSkillRow(root, app.actor); attachCookingSkillUI(root, app.actor); attachSkillColumns(root, app); attachTalentControls(root, app); attachDowntimeHistoryChoices(root, app.actor); attachDowntimeLifetimeControls(root, app.actor); attachDowntimeUseAgain(root, app); });
 Hooks.on("renderActorSheet", (app, html) => { if (!isCharacter(app.actor)) return; const root = element(html); if (!root) return; attachShapeshiftWeaponStatus(root, app.actor); attachShapeshiftWeaponTechniqueNotes(root, app.actor); });
+Hooks.on("renderDialog", (app, html) => {
+  const root = element(html), filter = root?.querySelector?.(".trait-race-filter");
+  if (!filter) return;
+  for (const option of filter.options) if (MINION_RACE_LABELS[option.value]) option.textContent = MINION_RACE_LABELS[option.value];
+});
